@@ -1,0 +1,11 @@
+flask
+flask_sqlalchemy
+flask-cors
+flask_apscheduler
+requests
+python-dotenv
+pyodbc
+pandas
+openpyxl
+hdbcli
+waitress
