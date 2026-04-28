@@ -47,15 +47,16 @@ def create_app():
     app.config["SCHEDULER_API_ENABLED"] = True
 
     # SQL Server 2008 R2 + ODBC 17 + Jobs en threads
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-        "poolclass": NullPool
-        # "connect_args": {
-        #     "Encrypt": "no",
-        #     "TrustServerCertificate": "yes",
-        #     "TDS_Version": "7.3",
-        # }
+    # Ejemplo de configuración en tu archivo de base de datos
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        "connect_args": {
+            "timeout": 30,
+            "TrustServerCertificate": "yes",
+            "Encrypt": "no", # Vital para SQL 2008 R2
+        },
+        "pool_pre_ping": True, # Verifica si la conexión sigue viva antes de usarla
+        "pool_recycle": 1800,  # Cierra conexiones cada 30 min para evitar zombies
     }
-
 
     CORS(app)
 
