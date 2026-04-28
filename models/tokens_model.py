@@ -6,8 +6,8 @@ class APIToken(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     client_id = db.Column(db.String(50), nullable=False)
-    access_token = db.Column(db.String(255), nullable=False)
-    refresh_token = db.Column(db.String(255), nullable=True)
+    access_token = db.Column(db.String(2000), nullable=False)
+    refresh_token = db.Column(db.String(2000), nullable=True)
     expires_at = db.Column(db.DateTime, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

@@ -389,7 +389,14 @@ class MCCOrderService:
                         "error": str(e)
                     })
 
-            db.session.commit()
+            # En mcc_numeroReferencia_services.py antes de la línea 392
+            try:
+                db.session.commit()
+            except Exception as e:
+                # Esto te dirá exactamente qué registro causó el problema
+                logger.error(f"Error truncamiento de datos. Registro: {existente}")
+                db.session.rollback()
+                raise e
 
             logger.info(
                 f"[MCC] Proceso finalizado. Insertados={insertados}, "
