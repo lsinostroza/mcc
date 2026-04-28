@@ -48,15 +48,19 @@ def create_app():
 
     # SQL Server 2008 R2 + ODBC 17 + Jobs en threads
     # Ejemplo de configuración en tu archivo de base de datos
+    # En app.py, dentro de SQLALCHEMY_ENGINE_OPTIONS
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         "connect_args": {
-            "timeout": 30,
+            "timeout": 60, # Aumentamos a 60 por la lentitud del 2008
             "TrustServerCertificate": "yes",
-            "Encrypt": "no", # Vital para SQL 2008 R2
+            "Encrypt": "no", 
         },
-        "pool_pre_ping": True, # Verifica si la conexión sigue viva antes de usarla
-        "pool_recycle": 1800,  # Cierra conexiones cada 30 min para evitar zombies
+        "pool_pre_ping": True,
+        "pool_recycle": 600,  # Bajamos a 10 minutos (600s) para renovar conexiones rápido
+        "pool_size": 5,       # Pocas conexiones persistentes
+        "max_overflow": 10
     }
+
 
     CORS(app)
 

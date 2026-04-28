@@ -51,14 +51,13 @@ ENV LD_LIBRARY_PATH="/usr/sap/hdbclient:$LD_LIBRARY_PATH"
 # Habilitar protocolos antiguos y bajar la seguridad de OpenSSL para SQL 2008 R2
 # Configuración definitiva para SQL Server 2008 R2 (TLS 1.0)
 # ----------------------------------------------------
-# Configuración de OpenSSL para SQL Server 2008 R2
+# Configuración OpenSSL para SQL Server 2008 R2
 # ----------------------------------------------------
 RUN sed -i 's/MinProtocol = TLSv1.2/MinProtocol = TLSv1/g' /etc/ssl/openssl.cnf && \
     sed -i 's/CipherString = DEFAULT@SECLEVEL=2/CipherString = DEFAULT@SECLEVEL=0/g' /etc/ssl/openssl.cnf && \
-    sed -i 's/providers = default_sect/providers = provider_sect/g' /etc/ssl/openssl.cnf && \
-    printf "\n[provider_sect]\ndefault = default_sect\nlegacy = legacy_sect\n\n[default_sect]\nactivate = 1\n\n[legacy_sect]\nactivate = 1\n" >> /etc/ssl/openssl.cnf
+    printf "\n[openssl_init]\nssl_conf = ssl_sect\n\n[ssl_sect]\nsystem_default = system_default_sect\n\n[system_default_sect]\nMinProtocol = TLSv1\nCipherString = DEFAULT@SECLEVEL=0\n" >> /etc/ssl/openssl.cnf
 
-
+    
 # 4. Dependencias Python
 # ----------------------------------------------------
 COPY requirements.txt .
