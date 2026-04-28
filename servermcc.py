@@ -1,100 +1,90 @@
-# servermcc.py
-from waitress import create_server
+from waitress import serve
 from app import create_app
 from utils.logger import configurar_logger
 from flask import request, jsonify
 import os
 import sys
 import threading
-from dotenv import load_dotenv
 import time
+from dotenv import load_dotenv
 
 load_dotenv()
 
+# Crear app Flask
 app = create_app()
-logger = configurar_logger('API_MCC')
-api_name = "[API_MCC]"
 
+logger = configurar_logger("API_MCC")
+
+
+# ------------------------------------------------------------
+# Logging de IP de origen
+# ------------------------------------------------------------
 @app.before_request
 def log_remote_ip():
-    ip = request.headers.get('X-Forwarded-For', request.remote_addr)
-    logger.info(f"{api_name} Request from IP: {ip} to {request.path}")
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+    logger.info("Request desde IP: %s", ip)
 
-@app.get('/health')
-def health():
-    return jsonify(status='ok')
 
+# ------------------------------------------------------------
+# Shutdown / Restart helpers
+# ------------------------------------------------------------
 def graceful_close_server():
-    """Cerrar Waitress sin duplicar la lógica interna de shutdown."""
-    server = app.config.get('waitress_server')
+    server = app.config.get("waitress_server")
     if server:
         try:
-            logger.info("Cerrando servidor Waitress (close sockets)...")
-            server.close()  # dejar de aceptar nuevas conexiones
-            # Importante: NO llamar server.wait(); waitress.run coordina el shutdown
+            logger.info("Cerrando servidor Waitress...")
+            server.close()
         except Exception as e:
-            logger.error(f"Error al cerrar servidor: {e}")
+            logger.error("Error al cerrar servidor: %s", e)
 
-@app.post('/admin/shutdown')
+
+@app.post("/admin/shutdown")
 def admin_shutdown():
-    token = request.headers.get('X-Admin-Token')
-    expected = os.getenv('ADMIN_TOKEN')
+    token = request.headers.get("X-Admin-Token")
+    expected = os.getenv("ADMIN_TOKEN")
+
     if expected and token != expected:
-        return jsonify(error='Unauthorized'), 401
-    # Programar cierre para después de responder
+        return jsonify(error="Unauthorized"), 401
+
     def _shutdown():
-        # pequeña espera para permitir que la respuesta salga
         time.sleep(0.2)
         graceful_close_server()
+
     threading.Thread(target=_shutdown, daemon=True).start()
-    return jsonify(message='Shutdown scheduled'), 202
+    return jsonify(message="Shutdown scheduled"), 202
 
-def restart_process():
-    """Cerrar sockets y re-ejecutar el proceso."""
-    graceful_close_server()
-    python = sys.executable
-    args = [python] + sys.argv
-    logger.info("Reiniciando proceso...")
-    os.execv(python, args)
 
-@app.post('/admin/restart')
+@app.post("/admin/restart")
 def admin_restart():
-    token = request.headers.get('X-Admin-Token')
-    expected = os.getenv('ADMIN_TOKEN')
+    token = request.headers.get("X-Admin-Token")
+    expected = os.getenv("ADMIN_TOKEN")
+
     if expected and token != expected:
-        return jsonify(error='Unauthorized'), 401
-    threading.Thread(target=restart_process, daemon=True).start()
-    return jsonify(message='Restart scheduled'), 202
+        return jsonify(error="Unauthorized"), 401
 
-if __name__ == '__main__':
-    ip = os.getenv('IP_SERVER') or '0.0.0.0'
-    port = int(os.getenv('APP_PORT') or os.getenv('PORT') or 5004)
-    threads = int(os.getenv('WAITRESS_THREADS') or 4)
-    async_timeout = float(os.getenv('ASYNC_LOOP_TIMEOUT') or 0.1)
-    conn_limit = int(os.getenv('WAITRESS_CONN_LIMIT') or 100)
+    def _restart():
+        graceful_close_server()
+        python = sys.executable
+        os.execv(python, [python] + sys.argv)
 
-    server = create_server(
+    threading.Thread(target=_restart, daemon=True).start()
+    return jsonify(message="Restart scheduled"), 202
+
+
+# ------------------------------------------------------------
+# Entry point (Waitress)
+# ------------------------------------------------------------
+if __name__ == "__main__":
+    ip = os.getenv("172.16.128.157", "0.0.0.0") #"IP_SERVER", "0.0.0.0"
+    port = int(os.getenv("APP_PORT", 5004))
+    threads = int(os.getenv("WAITRESS_THREADS", 4))
+
+    logger.info("Iniciando Waitress en %s:%s", ip, port)
+
+    serve(
         app,
         host=ip,
         port=port,
-        threads=threads,
-        asyncore_loop_timeout=async_timeout,
-        connection_limit=conn_limit,
+        threads=threads
     )
-    # guardar referencia para endpoints admin
-    app.config['waitress_server'] = server
 
-    try:
-        logger.info(f"Iniciando API MCC con Waitress en {ip}:{port} (threads={threads})...")
-        server.run()
-    except KeyboardInterrupt:
-        # No imprimir traceback ruidoso; dejar que waitress haga su shutdown interno
-        logger.info("Ctrl+C recibido: cerrando servidor...")
-        # No llamar graceful_close_server() aquí
-    finally:
-        # Cerrar sockets si siguen abiertos (idempotente)
-        try:
-            server.close()
-        except Exception:
-            pass
-        logger.info("Servidor cerrado correctamente.")

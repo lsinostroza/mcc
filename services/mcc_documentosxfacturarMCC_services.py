@@ -125,10 +125,8 @@ class MCCDocumentosxFacturarService:
         token = MCCAuthService.get_valid_token()
         if not token:
             logger.error("[MCC] No se pudo autenticar cuenta MCC")
-            #return Exception(f"No se pudo autenticar cuenta MCC")
 
             return None
-        
         
 
         try:

@@ -2,11 +2,13 @@ services:
   mi-api:
     build: .
     container_name: flask_api_service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "5004:5004"  # [Puerto del Host] : [Puerto de Waitress en el código]
     env_file:
-      - .env         # Tus credenciales aquí
+      - .env  
     restart: always
     volumes:
       - ./drivers:/tmp/drivers  # Monta la carpeta de drivers para que el Dockerfile pueda acceder a ella
-      
+  

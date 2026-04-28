@@ -7,7 +7,7 @@ load_dotenv()
 
 def get_connectionSQL():
     try:
-        driver = os.getenv("SQL_DRIVER", "ODBC Driver 18 for SQL Server")
+        driver = os.getenv("SQL_DRIVER", "ODBC Driver 17 for SQL Server")
         server = os.getenv("SQL_SERVER")
         database = os.getenv("SQL_DATA")
         username = os.getenv("SQL_USER")
@@ -22,7 +22,9 @@ def get_connectionSQL():
             f"DATABASE={database};"
             f"UID={username};"
             f"PWD={password};"
+            f"Encrypt=no;"
             f"TrustServerCertificate=yes;"
+            f"TDS_Version=7.3;"
         )
 
         return pyodbc.connect(connection_string)
@@ -30,4 +32,4 @@ def get_connectionSQL():
     except Exception as e:
         print(f"Error al conectar a SQL Server: {e}")
         raise
-    
+
