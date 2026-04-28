@@ -23,7 +23,7 @@ def get_sqlalchemy_uri():
 
 
     params = urllib.parse.quote_plus(
-        "DRIVER={ODBC Driver 17 for SQL Server};"
+        "DRIVER={ODBC Driver 18 for SQL Server};"
         "SERVER=172.16.1.204,1433;"
         "DATABASE=MCC;"
         "UID=quality;"

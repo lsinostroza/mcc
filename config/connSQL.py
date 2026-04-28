@@ -7,7 +7,7 @@ load_dotenv()
 
 def get_connectionSQL():
     try:
-        driver = os.getenv("SQL_DRIVER", "ODBC Driver 17 for SQL Server")
+        driver = os.getenv("SQL_DRIVER", "ODBC Driver 18 for SQL Server")
         server = os.getenv("SQL_SERVER")
         database = os.getenv("SQL_DATA")
         username = os.getenv("SQL_USER")

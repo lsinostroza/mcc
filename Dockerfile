@@ -1,4 +1,5 @@
-FROM python:3.10-slim
+#FROM python:3.10-slim
+FROM python:3.14-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /app
@@ -28,7 +29,7 @@ RUN echo "deb [signed-by=/usr/share/keyrings/microsoft-prod.gpg] \
     > /etc/apt/sources.list.d/mssql-release.list
 
 RUN apt-get update \
-    && ACCEPT_EULA=Y apt-get install -y msodbcsql17 \
+    && ACCEPT_EULA=Y apt-get install -y msodbcsql18 \
     && rm -rf /var/lib/apt/lists/*
 
    

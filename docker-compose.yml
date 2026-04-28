@@ -1,7 +1,7 @@
 services:
   mi-api:
     build: .
-    container_name: flask_api_service
+    container_name: api_mcc_service
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

@@ -394,7 +394,7 @@ class MCCOrderService:
                 db.session.commit()
             except Exception as e:
                 # Esto te dirá exactamente qué registro causó el problema
-                logger.error(f"Error truncamiento de datos. Registro: {existente}")
+                logger.error(f"Error truncamiento de datos. Registro: {registros} ")
                 db.session.rollback()
                 raise e
 

@@ -15,6 +15,7 @@ RUN curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /u
     && echo "deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-archive-keyring.gpg] https://packages.microsoft.com/debian/11/prod bullseye main" > /etc/apt/sources.list.d/mssql-release.list \
     && apt-get update \
     && ACCEPT_EULA=Y apt-get install -y msodbcsql18
+    
 
 # 3. Driver SAP HANA (Asumiendo que tienes el cliente en tu carpeta 'drivers/')
 COPY ./drivers/hanaclient-latest-linux-x64.tar.gz /tmp/

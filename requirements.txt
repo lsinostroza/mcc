@@ -8,5 +8,7 @@ openpyxl
 hdbcli
 waitress
 Flask-SQLAlchemy
-pyodbc==4.0.39
-SQLAlchemy<2.0
+pyodbc
+SQLAlchemy
+#pyodbc==4.0.39
+#SQLAlchemy<2.0
