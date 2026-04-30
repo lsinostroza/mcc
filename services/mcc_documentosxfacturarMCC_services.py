@@ -30,8 +30,8 @@ class MCCDocumentosxFacturarService:
                     FROM "CLPRDMAKITA"."MCL_vDocsxFactMCC" T0 
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
                     Where "Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -1) and current_date 
-                    and T1."U_EtapaTransporte" <> 'Entrega Completa' 
-                    and ifnull(cast(T1."U_UrlImgTransporte" as varchar),'')='' 
+                    -- and T1."U_EtapaTransporte" <> 'Entrega Completa' 
+                    -- and ifnull(cast(T1."U_UrlImgTransporte" as varchar),'')='' 
                     Order by 5 
                     """
 
