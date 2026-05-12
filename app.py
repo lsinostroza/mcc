@@ -93,8 +93,8 @@ def create_app():
         id="JOB MCC ",
         func=job_documentos_x_facturar_mcc,
         trigger="interval",
-        #hours=3,      # Intervalo real
-        minutes=2,    # para pruebas
+        hours=3,      # Intervalo real
+        #minutes=2,    # para pruebas
         args=[app],
         replace_existing=True
     )
