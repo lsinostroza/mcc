@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Crear app Flask
-app = create_app()
+app = create_app() 
 
 logger = configurar_logger("API_MCC")
 
