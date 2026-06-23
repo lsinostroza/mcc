@@ -196,7 +196,7 @@ class MCCDocumentosxFacturarService:
                     # 2) Consultar MCC
                     respuesta_mcc, status_code = MCCOrderService.get_documentosDTE(folio_guia)
                     #logger.info(f"[MCC] Consulta get_documentosDTE para FolioGUIA={folio_guia} | status_code={status_code} | respuesta={respuesta_mcc} ")
-                    logger.info(f"[MCC] Consulta get_documentosDTE para FolioGUIA={folio_guia} | status_code={status_code} ")
+                    #logger.info(f"[MCC] Consulta get_documentosDTE para FolioGUIA={folio_guia} | status_code={status_code} ")
 
 
                     log_detalle.StatusConsultaMCC = status_code
