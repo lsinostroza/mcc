@@ -190,7 +190,7 @@ class MCCDocumentosxFacturarService:
                     db.session.add(log_detalle)
                     db.session.commit()
 
-                    logger.info(f"[MCC_HANA] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} ")
+                    logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} ")
 
 
                     # 2) Consultar MCC

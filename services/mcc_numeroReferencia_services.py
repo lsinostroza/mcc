@@ -389,7 +389,7 @@ class MCCOrderService:
                         "error": str(e)
                     })
 
-            # En mcc_numeroReferencia_services.py antes de la línea 392
+            
             try:
                 db.session.commit()
             except Exception as e:
@@ -438,7 +438,7 @@ class MCCOrderService:
 
 
                 logger.info(
-                    f"[MCC] Registros a actualizar en HANA: {len(registros_hana)} | Detalle: {registros_hana}"
+                    f"[HANA] Registros a actualizar en HANA: {len(registros_hana)} | Detalle: {registros_hana}"
                 )
 
 
@@ -492,7 +492,7 @@ def actualizar_estado_transporte_en_hana(registros):
 
         connection.commit()
 
-        logger.info("[MCC] Actualización HANA completada | Registros=%s", actualizados)
+        logger.info("[HANA] Actualización HANA completada | Registros=%s", actualizados)
 
 
         folio_documento = r["folio"]
@@ -502,7 +502,7 @@ def actualizar_estado_transporte_en_hana(registros):
 
     except Exception as e:
         logger.error(
-            "[MCC] Error al actualizar HANA", exc_info=True )
+            "[HANA] Error al actualizar HANA", exc_info=True )
         
     finally:
         try:
@@ -551,14 +551,14 @@ def actualizarURLxfolio(folio_documento):
         cursor.execute(query, (urlDocumento, folio_documento))
         connection.commit()
 
-        logger.info(f"[MCC] URL de documento actualizada en HANA para FolioNum={folio_documento}")
+        logger.info(f"[HANA] URL de documento actualizada en HANA para FolioNum={folio_documento}")
 
         return (True, f"URL actualizada en HANA para FolioNum={folio_documento}, URL: {urlDocumento}")
 
 
     except Exception as e:
         logger.error(
-            f"[MCC] Error al actualizar URL en HANA para FolioNum={folio_documento}", exc_info=True )
+            f"[HANA] Error al actualizar URL en HANA para FolioNum={folio_documento}", exc_info=True )
         
     finally:
         try:
