@@ -75,7 +75,7 @@ def admin_restart():
 # Entry point (Waitress)
 # ------------------------------------------------------------
 if __name__ == "__main__":
-    ip = os.getenv("172.16.128.157", "0.0.0.0") #"IP_SERVER", "0.0.0.0"
+    ip = os.getenv("IP_SERVER", "0.0.0.0") #"IP_SERVER", "0.0.0.0"
     port = int(os.getenv("APP_PORT", 5004))
     threads = int(os.getenv("WAITRESS_THREADS", 4))
 
