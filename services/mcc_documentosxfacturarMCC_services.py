@@ -106,7 +106,7 @@ class MCCDocumentosxFacturarService:
     
 
     @staticmethod
-    def get_documentosxfacturarMCC():
+    def get_documentosxfacturarMCC(cuenta_mcc: str):
 
         """
         Proceso principal:
@@ -118,13 +118,14 @@ class MCCDocumentosxFacturarService:
         """
 
         from services.mcc_autenticator_services import MCCAuthService
-        logger.info(f"[MCC] Inicializando contexto MCC")
+        logger.info(f"[MCC] Inicializando Autenticacion MCC {cuenta_mcc} para proceso de documentos por facturar")
 
-        #MCCAuthService.revoke_mcc_token()
+        MCCAuthService.revoke_mcc_token()
 
         token = MCCAuthService.get_valid_token()
+
         if not token:
-            logger.error("[MCC] No se pudo autenticar cuenta MCC")
+            logger.error(f"[MCC] No se pudo autenticar cuenta MCC {cuenta_mcc}")
 
             return None
         
@@ -134,7 +135,7 @@ class MCCDocumentosxFacturarService:
             documentos = MCCDocumentosxFacturarService._obtener_documentos_pendientes_hana()
 
             if not documentos:
-                logger.warning("[MCC_HANA] No se encontraron documentos pendientes en HANA")
+                logger.warning(f"[MCC_HANA] No se encontraron documentos pendientes en HANA para la cuenta {cuenta_mcc}")
                 return {
                     "ok": False,
                     "id_ejecucion": None,
@@ -273,7 +274,7 @@ class MCCDocumentosxFacturarService:
             )
 
             
-            cuenta = "TEST" #TODO: agregar cuenta MCC real si se maneja más de una
+            cuenta = cuenta_mcc if cuenta_mcc else "desconocida"    
             EnvioCorreoMCC.enviarCorreoFinalizaMCC(
                 nombre_cuenta=cuenta,
                 id_ejecucion=id_ejecucion,

@@ -14,7 +14,7 @@ from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoxFacturarMCC_routes import documentosxfacturarMCC_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
 
-from scheduler import job_documentos_x_facturar_mcc, scheduler
+from scheduler import job_documentos_x_facturar_mcc, job_documentos_x_facturar_mccanf, job_documentos_x_facturar_mcccpo, job_documentos_x_facturar_mcctem, scheduler
 
 load_dotenv()
 
@@ -89,15 +89,50 @@ def create_app():
     # ---------------------------------------------------------------
     scheduler.init_app(app)
 
+    # scheduler.add_job(
+    #     id="JOB MCC ENEA",
+    #     func=job_documentos_x_facturar_mcc,
+    #     trigger="interval",
+    #     hours=2,      # Intervalo real
+    #     #minutes=2,    # para pruebas
+    #     args=[app],
+    #     replace_existing=True
+        
+    # )
+
     scheduler.add_job(
-        id="JOB MCC ",
-        func=job_documentos_x_facturar_mcc,
+        id="JOB MCC ANTOFA",
+        func=job_documentos_x_facturar_mccanf,
         trigger="interval",
-        hours=3,      # Intervalo real
-        #minutes=2,    # para pruebas
+        #hours=3,      # Intervalo real
+        minutes=2,    # para pruebas
         args=[app],
         replace_existing=True
+        
     )
+
+    scheduler.add_job(
+        id="JOB MCC TEMUCO",
+        func=job_documentos_x_facturar_mcctem,
+        trigger="interval",
+        #hours=4,      # Intervalo real
+        minutes=63,    # para pruebas
+        args=[app],
+        replace_existing=True
+        
+    )
+
+    scheduler.add_job(
+        id="JOB MCC COPIAPO",
+        func=job_documentos_x_facturar_mcccpo,
+        trigger="interval",
+        #hours=3,      # Intervalo real
+        minutes=125,    # para pruebas
+        args=[app],
+        replace_existing=True
+        
+    )
+
 
     scheduler.start()
     logger.info("APScheduler iniciado correctamente")

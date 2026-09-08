@@ -98,10 +98,10 @@ class MCCAuthService:
 
         payload = {
             "grant_type": "password",
-            "username": os.getenv("MCC_USERNAME"), #cred["username"],
-            "password": os.getenv("MCC_PASSWORD"), #cred["password"],
+            "username": os.getenv("ANF_USERNAME"), #cred["username"],
+            "password": os.getenv("ANF_PASSWORD"), #cred["password"],
             "client_id": os.getenv("MCC_CLIENT_ID"),
-            "client_secret": os.getenv("MCC_CLIENT_SECRET") #cred["client_secret"],
+            "client_secret": os.getenv("ANF_CLIENT_SECRET") #cred["client_secret"],
         }
 
         headers = {
