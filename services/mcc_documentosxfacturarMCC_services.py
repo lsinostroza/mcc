@@ -29,7 +29,7 @@ class MCCDocumentosxFacturarService:
 					, cast(T1."U_UrlImgTransporte" as varchar) as "URL_ImgTransporte"
                     FROM "CLPRDMAKITA"."MCL_vDocsxFactMCC" T0 
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
-                    Where "Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -1) and current_date 
+                    Where t0."Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -2) and current_date 
                     and ifnull(T1."U_EtapaTransporte",'')='' 
                     or T1."U_EtapaTransporte" <> 'Entrega Completa' 
                     Order by 5 
