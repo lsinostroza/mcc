@@ -7,8 +7,12 @@ pandas
 openpyxl
 hdbcli
 waitress
-Flask-SQLAlchemy
+flask_apscheduler
+flask_alchemy
+schedulers
 pyodbc
 SQLAlchemy
+sqlalchemy.pool
+Flask-SQLAlchemy
 #pyodbc==4.0.39
 #SQLAlchemy<2.0
