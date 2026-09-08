@@ -148,10 +148,10 @@ class MCCAuthService:
 
             payload = {
                 "grant_type": "password",
-                "username": os.getenv("MCC_USERNAME"), #cred["username"].strip(),
-                "password": os.getenv("MCC_PASSWORD"), #cred["password"].strip(),
+                "username": os.getenv("ANF_USERNAME"), #cred["username"].strip(),
+                "password": os.getenv("ANF_PASSWORD"), #cred["password"].strip(),
                 "client_id": os.getenv("MCC_CLIENT_ID").strip(),
-                "client_secret": os.getenv("MCC_CLIENT_SECRET"), #cred["client_secret"].strip(),
+                "client_secret": os.getenv("ANF_CLIENT_SECRET"), #cred["client_secret"].strip(),
             }
 
             headers = {
@@ -201,5 +201,3 @@ class MCCAuthService:
             )
             return None
 
-        # Eliminar tokens anteriores
-        MCCAuthService.revoke_mcc_token()
