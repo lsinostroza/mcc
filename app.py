@@ -14,7 +14,8 @@ from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoxFacturarMCC_routes import documentosxfacturarMCC_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
 
-from scheduler import job_documentos_x_facturar_mcc, job_documentos_x_facturar_mccanf, job_documentos_x_facturar_mcccpo, job_documentos_x_facturar_mcctem, scheduler
+from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem 
+#job_documentos_x_facturar_mcc, job_documentos_x_facturar_mccanf, job_documentos_x_facturar_mcccpo, job_documentos_x_facturar_mcctem, scheduler
 
 load_dotenv()
 
@@ -102,7 +103,7 @@ def create_app():
 
     scheduler.add_job(
         id="JOB MCC ANTOFA",
-        func=job_documentos_x_facturar_mccanf,
+        func=job_cuenta_anf,
         trigger="interval",
         #hours=3,      # Intervalo real
         minutes=2,    # para pruebas
@@ -113,10 +114,10 @@ def create_app():
 
     scheduler.add_job(
         id="JOB MCC TEMUCO",
-        func=job_documentos_x_facturar_mcctem,
+        func=job_cuenta_tem,
         trigger="interval",
         #hours=4,      # Intervalo real
-        minutes=63,    # para pruebas
+        minutes=7,    # para pruebas
         args=[app],
         replace_existing=True
         
@@ -124,10 +125,10 @@ def create_app():
 
     scheduler.add_job(
         id="JOB MCC COPIAPO",
-        func=job_documentos_x_facturar_mcccpo,
+        func=job_cuenta_cpo,
         trigger="interval",
         #hours=3,      # Intervalo real
-        minutes=125,    # para pruebas
+        minutes=10,    # para pruebas
         args=[app],
         replace_existing=True
         
