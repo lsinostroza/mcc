@@ -65,7 +65,7 @@ class MCCOrderService:
 
         token_record = (
             APIToken.query
-            .filter_by(client_id=os.getenv("MCC_CLIENT_ID"))
+            .filter_by(client_id=os.getenv("ANF_USERNAME")) #MCC_CLIENT_ID
             .order_by(APIToken.id.desc())
             .first()
         )
@@ -76,8 +76,10 @@ class MCCOrderService:
 
         url = (
             f"http://www.masterchilecargo.cl/apirest/index.php/"
-            f"referencia_mcc/{os.getenv('MCC_CLIENT_ID')}/{number_dte}"
+            f"referencia_mcc/100702/{number_dte}"
         )
+
+#{os.getenv('ANF_USERNAME')}
 
         headers = {
             "Authorization": f"Bearer {token_record.access_token}",

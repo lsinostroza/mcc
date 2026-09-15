@@ -150,7 +150,7 @@ class MCCAuthService:
                 "grant_type": "password",
                 "username": os.getenv("ANF_USERNAME"), #cred["username"].strip(),
                 "password": os.getenv("ANF_PASSWORD"), #cred["password"].strip(),
-                "client_id": os.getenv("MCC_CLIENT_ID").strip(),
+                "client_id": os.getenv("ANF_USERNAME").strip(),
                 "client_secret": os.getenv("ANF_CLIENT_SECRET"), #cred["client_secret"].strip(),
             }
 

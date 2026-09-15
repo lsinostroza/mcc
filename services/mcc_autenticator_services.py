@@ -30,7 +30,7 @@ class MCCAuthService:
         """
         token_record = (
             APIToken.query
-            .filter_by(client_id=os.getenv("MCC_CLIENT_ID")
+            .filter_by(client_id=os.getenv("ANF_USERNAME")
                        )
             .order_by(APIToken.id.desc())
             .first()
@@ -98,10 +98,10 @@ class MCCAuthService:
 
         payload = {
             "grant_type": "password",
-            "username": os.getenv("ANF_USERNAME"), #cred["username"],
-            "password": os.getenv("ANF_PASSWORD"), #cred["password"],
-            "client_id": os.getenv("MCC_CLIENT_ID"),
-            "client_secret": os.getenv("ANF_CLIENT_SECRET") #cred["client_secret"],
+            "username": "100702", #cred["username"],
+            "password": "mkta1349", #cred["password"],
+            "client_id": "100702", #cred["username"],
+            "client_secret": "TZIvr5bdWG1wPYQQOb2V3njwtY3y7MN8yydeE8Vrl", #cred["client_secret"],
         }
 
         headers = {
@@ -126,7 +126,7 @@ class MCCAuthService:
             expires_in = int(token_data.get("expires_in", 3600))
 
             new_token = APIToken(
-                client_id=os.getenv("MCC_CLIENT_ID"),
+                client_id=os.getenv("ANF_USERNAME"),
                 access_token=token_data["access_token"],
                 refresh_token=token_data.get("refresh_token"),
                 expires_at=datetime.utcnow() + timedelta(seconds=expires_in),

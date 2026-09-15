@@ -1,24 +1,21 @@
 from flask import Flask, jsonify
+from scheduler import APScheduler 
 from flask_cors import CORS
 import logging
 import os
 from dotenv import load_dotenv
-
 from config.config import get_sqlalchemy_uri
 from extendido.db import db
 from sqlalchemy.pool import NullPool
-
 from routes.order_routes import mcc_orders_bp
 from routes.mcc_numeroReferencia_routes import numeroReferencia_bp
 from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoxFacturarMCC_routes import documentosxfacturarMCC_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
 
-from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem 
-#job_documentos_x_facturar_mcc, job_documentos_x_facturar_mccanf, job_documentos_x_facturar_mcccpo, job_documentos_x_facturar_mcctem, scheduler
+from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta_enea 
 
 load_dotenv()
-
 
 # -------------------------------------------------------------------
 # Logging
@@ -85,50 +82,48 @@ def create_app():
     app.register_blueprint(documentosxfacturarMCC_bp)
     app.register_blueprint(documentoJPG_bp)
 
-    # ---------------------------------------------------------------
-    # Scheduler (al FINAL)
-    # ---------------------------------------------------------------
+    #programar un scheduler para cada cuenta cada ciertos minutos, para que se ejecute el job de cada cuenta MCC y verifique si el token es válido antes de ejecutar el job
+
+    scheduler = APScheduler()   
     scheduler.init_app(app)
 
-    # scheduler.add_job(
-    #     id="JOB MCC ENEA",
-    #     func=job_documentos_x_facturar_mcc,
-    #     trigger="interval",
-    #     hours=2,      # Intervalo real
-    #     #minutes=2,    # para pruebas
-    #     args=[app],
-    #     replace_existing=True
-        
-    # )
+    scheduler.add_job(
+        id="JOB MCC ENEA",    
+        func=job_cuenta_enea,
+        trigger="interval",
+        #hours=2,      # Intervalo real
+        minutes=65,    # para pruebas
+        args=[app],
+        replace_existing=True   
+    )
+
 
     scheduler.add_job(
-        id="JOB MCC ANTOFA",
+        id="JOB MCC ANTOFA",    
         func=job_cuenta_anf,
         trigger="interval",
-        #hours=3,      # Intervalo real
-        minutes=2,    # para pruebas
+        #hours=2,      # Intervalo real
+        minutes=30,    # para pruebas
         args=[app],
-        replace_existing=True
-        
+        replace_existing=True   
     )
 
     scheduler.add_job(
         id="JOB MCC TEMUCO",
         func=job_cuenta_tem,
         trigger="interval",
-        #hours=4,      # Intervalo real
-        minutes=7,    # para pruebas
+        #hours=3,      # Intervalo real
+        minutes=45,    # para pruebas
         args=[app],
         replace_existing=True
-        
     )
-
+    
     scheduler.add_job(
         id="JOB MCC COPIAPO",
         func=job_cuenta_cpo,
         trigger="interval",
-        #hours=3,      # Intervalo real
-        minutes=10,    # para pruebas
+        #hours=4,      # Intervalo real
+        minutes=90,    # para pruebas
         args=[app],
         replace_existing=True
         
@@ -141,6 +136,7 @@ def create_app():
     for job in scheduler.get_jobs():
         logger.info("Job activo: %s | Próxima ejecución: %s",
                     job.id, job.next_run_time)
+
 
     # ---------------------------------------------------------------
     # Health check

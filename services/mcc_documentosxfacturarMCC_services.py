@@ -23,14 +23,16 @@ class MCCDocumentosxFacturarService:
             cursor = conn.cursor()
 
             query = """
-                    SELECT T0."OrdenVenta", T0."Fecha", T0."Entidad", T0."RUT", T0."FolioGUIA"
+                    SELECT distinct T0."OrdenVenta", T0."Fecha", T0."Entidad", T0."RUT", T0."FolioGUIA"
 					, T1."U_EtapaTransporte" as "TransporteInforma"
 					, T1."U_FechaEntregaTransporte" as "FechaEntregaTransporte"
 					, cast(T1."U_UrlImgTransporte" as varchar) as "URL_ImgTransporte"
+                    , t2."OcrCode" as "Sucursal" 
                     FROM "CLPRDMAKITA"."MCL_vDocsxFactMCC" T0 
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
+                    LEFT JOIN "CLPRDMAKITA"."DLN1" T2 ON t2."DocEntry" = t1."DocEntry"
                     Where t0."Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -2) and current_date 
-                    and ifnull(T1."U_EtapaTransporte",'')='' 
+                    and ifnull(T1."U_EtapaTransporte",'')='' and t2."OcrCode" = '002' 
                     or T1."U_EtapaTransporte" <> 'Entrega Completa' 
                     Order by 5 
                     """
