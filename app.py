@@ -13,7 +13,7 @@ from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoxFacturarMCC_routes import documentosxfacturarMCC_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
 
-from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta_enea 
+from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta_enea, job_carga_cedibles_birumen
 
 load_dotenv()
 
@@ -128,6 +128,18 @@ def create_app():
         replace_existing=True
         
     )
+
+    scheduler.add_job(
+        id="JOB CARGA CEDIBLES BIRUMEN",    
+        func=job_carga_cedibles_birumen,
+        trigger='cron', 
+        day_of_week='mon-fri', 
+        hour=14, 
+        minute=41,
+        args=[app],
+        replace_existing=True
+
+    )    
 
 
     scheduler.start()
