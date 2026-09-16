@@ -85,8 +85,8 @@ class MCCAuthenticator:
 
         auth_url = "http://www.masterchilecargo.cl/apirest/"
 
-        # 1. Dependiendo de cómo lo tengas configurado en Postman:
-        # Opción A: Si Postman usa client_id y client_secret como Basic Auth:
+        # autenticacon inicial con Basic Auth usando client_id y client_secret
+        
         basic_auth = (os.getenv("MCC_CLIENT_ID"), os.getenv("MCC_CLIENT_SECRET"))
         
         # Y en el payload solo van los datos de usuario de la sucursal:
@@ -96,7 +96,7 @@ class MCCAuthenticator:
             "password": cred["password"],
             "client_id": cred["client_id"],
             "client_secret": cred["client_secret"],
-            # Si Postman requiere grant_type, añádelo aquí (ej: "grant_type": "password")
+            
         }
 
         headers = {

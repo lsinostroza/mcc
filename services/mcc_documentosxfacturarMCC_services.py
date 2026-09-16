@@ -1,6 +1,5 @@
 import json
 import uuid
-
 from extendido.db import db
 from config.conn import get_connection
 from services.mcc_enviarCorreo_services import EnvioCorreoMCC
@@ -14,13 +13,23 @@ logger = configurar_logger()
 class MCCDocumentosxFacturarService:
 
     @staticmethod
-    def _obtener_documentos_pendientes_hana():
+    def _obtener_documentos_pendientes_hana(cuenta_mcc):
         conn = None
         cursor = None
 
         try:
             conn = get_connection()
             cursor = conn.cursor()
+
+            # Sucursal a filtrar
+            if cuenta_mcc == "ENEA":
+                sql_sucursal = " "  
+            if cuenta_mcc == "TEMUCO":
+                sql_sucursal = "and t2.\"OcrCode\" = '002' "
+            if cuenta_mcc == "ANTOFA":
+                sql_sucursal = "and t2.\"OcrCode\" = '003' "
+            if cuenta_mcc == "COPIAPO":
+                sql_sucursal = "and t2.\"OcrCode\" = '004' "                                    
 
             query = """
                     SELECT distinct T0."OrdenVenta", T0."Fecha", T0."Entidad", T0."RUT", T0."FolioGUIA"
@@ -32,9 +41,11 @@ class MCCDocumentosxFacturarService:
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
                     LEFT JOIN "CLPRDMAKITA"."DLN1" T2 ON t2."DocEntry" = t1."DocEntry"
                     Where t0."Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -2) and current_date 
-                    and ifnull(T1."U_EtapaTransporte",'')='' and t2."OcrCode" = '002' 
+                    and ifnull(T1."U_EtapaTransporte",'')='' 
+                    """ + sql_sucursal + """    
                     or T1."U_EtapaTransporte" <> 'Entrega Completa' 
                     Order by 5 
+
                     """
 
             cursor.execute(query)
@@ -42,7 +53,7 @@ class MCCDocumentosxFacturarService:
 
             documentos = []
 
-            for orden_venta, fecha, entidad, rut, folio_guia, transporte_informa, fecha_entrega_transporte, url_img_transporte in rows:
+            for orden_venta, fecha, entidad, rut, folio_guia, transporte_informa, fecha_entrega_transporte, url_img_transporte, sucursal in rows:
                 if folio_guia is None or str(folio_guia).strip() == "":
                     continue
 
@@ -54,7 +65,8 @@ class MCCDocumentosxFacturarService:
                     "FolioGUIA": str(folio_guia).strip(),
                     "TransporteInforma": transporte_informa,
                     "FechaEntregaTransporte": fecha_entrega_transporte,
-                    "URL_ImgTransporte": url_img_transporte
+                    "URL_ImgTransporte": url_img_transporte,
+                    "Sucursal": sucursal
                 })
 
             return documentos
@@ -111,20 +123,22 @@ class MCCDocumentosxFacturarService:
     def get_documentosxfacturarMCC(cuenta_mcc: str):
 
         """
-        Proceso principal:
-        1. Consulta HANA
-        2. Obtiene FolioGUIA
-        3. Consulta MCC
-        4. Ejecuta save_json_to_sql
-        5. Guarda detalle por guía en mcc_procesoGuiasDetalle
+            Proceso principal:
+            1. Consulta HANA documentos pendientes por facturar
+            2. Obtiene FolioGUIA
+            3. Consulta MCC
+            4. Ejecuta save_json_to_sql (insert/update/omitido)
+            5. Guarda detalle por guía en mcc_procesoGuiasDetalle
         """
 
-        from services.mcc_autenticator_services import MCCAuthService
+        # from services.mcc_autenticator_services import MCCAuthService
+        from services.authenticator_services import MCCAuthenticator
+
         logger.info(f"[MCC] Inicializando Autenticacion MCC {cuenta_mcc} para proceso de documentos por facturar")
 
-        MCCAuthService.revoke_mcc_token()
+        # MCCAuthService.revoke_mcc_token()
 
-        token = MCCAuthService.get_valid_token()
+        token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc)
 
         if not token:
             logger.error(f"[MCC] No se pudo autenticar cuenta MCC {cuenta_mcc}")
@@ -134,7 +148,7 @@ class MCCDocumentosxFacturarService:
 
         try:
 
-            documentos = MCCDocumentosxFacturarService._obtener_documentos_pendientes_hana()
+            documentos = MCCDocumentosxFacturarService._obtener_documentos_pendientes_hana(cuenta_mcc)
 
             if not documentos:
                 logger.warning(f"[MCC_HANA] No se encontraron documentos pendientes en HANA para la cuenta {cuenta_mcc}")
@@ -193,13 +207,10 @@ class MCCDocumentosxFacturarService:
                     db.session.add(log_detalle)
                     db.session.commit()
 
-                    logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} ")
-
+                    logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} con la cuenta {cuenta_mcc}")
 
                     # 2) Consultar MCC
                     respuesta_mcc, status_code = MCCOrderService.get_documentosDTE(folio_guia)
-                    #logger.info(f"[MCC] Consulta get_documentosDTE para FolioGUIA={folio_guia} | status_code={status_code} | respuesta={respuesta_mcc} ")
-                    #logger.info(f"[MCC] Consulta get_documentosDTE para FolioGUIA={folio_guia} | status_code={status_code} ")
 
 
                     log_detalle.StatusConsultaMCC = status_code
@@ -271,7 +282,7 @@ class MCCDocumentosxFacturarService:
                     })
 
             logger.info(
-                f"[MCC_HANA] Proceso finalizado. IdEjecucion={id_ejecucion} | Total en HANA={total_hana} | Procesados={procesados} | Errores={len(errores)}"
+                f"[MCC_HANA] Proceso finalizado con la cuenta {cuenta_mcc}. IdEjecucion={id_ejecucion} | Total en HANA={total_hana} | Procesados={procesados} | Errores={len(errores)}"
                 
             )
 

@@ -91,8 +91,8 @@ def create_app():
         id="JOB MCC ENEA",    
         func=job_cuenta_enea,
         trigger="interval",
-        #hours=2,      # Intervalo real
-        minutes=65,    # para pruebas
+        hours=3,      # Intervalo real
+        #minutes=240,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -103,7 +103,7 @@ def create_app():
         func=job_cuenta_anf,
         trigger="interval",
         #hours=2,      # Intervalo real
-        minutes=30,    # para pruebas
+        minutes=240,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -113,7 +113,7 @@ def create_app():
         func=job_cuenta_tem,
         trigger="interval",
         #hours=3,      # Intervalo real
-        minutes=45,    # para pruebas
+        minutes=300,    # para pruebas
         args=[app],
         replace_existing=True
     )
@@ -123,7 +123,7 @@ def create_app():
         func=job_cuenta_cpo,
         trigger="interval",
         #hours=4,      # Intervalo real
-        minutes=90,    # para pruebas
+        minutes=350,    # para pruebas
         args=[app],
         replace_existing=True
         

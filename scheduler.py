@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 from extendido.db import db
 from services.authenticator_services import MCCAuthenticator
-# from services.mcc_documentosxfacturarMCC_services import MCCDocumentosxFacturarService 
+from services.mcc_documentosxfacturarMCC_services import MCCDocumentosxFacturarService 
 
 load_dotenv()
 logger = logging.getLogger("MCC-JOB")
@@ -24,12 +24,14 @@ def job_cuenta_enea(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                # resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
-                # logger.info(
-                #     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
-                #     resultado,
-                #     datetime.now() - inicio
-                # )
+
+                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                logger.info(
+                    "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
+                    resultado,
+                    datetime.now() - inicio
+                )
+
             else:
                 logger.error(f"[MCC-JOB] Token inválido o no disponible para la cuenta MCC {cuenta_mcc}. No se ejecutará el job.")
             
@@ -51,12 +53,12 @@ def job_cuenta_anf(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                # resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
-                # logger.info(
-                #     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
-                #     resultado,
-                #     datetime.now() - inicio
-                # )
+                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                logger.info(
+                    "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
+                    resultado,
+                    datetime.now() - inicio
+                )
             else:
                 logger.error(f"[MCC-JOB] Token inválido o no disponible para la cuenta MCC {cuenta_mcc}. No se ejecutará el job.")
             
@@ -78,12 +80,12 @@ def job_cuenta_tem(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                # resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
-                # logger.info(
-                #     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
-                #     resultado,
-                #     datetime.now() - inicio
-                # )
+                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                logger.info(
+                    "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
+                    resultado,
+                    datetime.now() - inicio
+                )
             else:
                 logger.error(f"[MCC-JOB] Token inválido o no disponible para la cuenta MCC {cuenta_mcc}. No se ejecutará el job.")
             
@@ -105,12 +107,12 @@ def job_cuenta_cpo(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                # resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
-                # logger.info(
-                #     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
-                #     resultado,
-                #     datetime.now() - inicio
-                # )
+                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                logger.info(
+                    "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
+                    resultado,
+                    datetime.now() - inicio
+                )
             else:
                 logger.error(f"[MCC-JOB] Token inválido o no disponible para la cuenta MCC {cuenta_mcc}. No se ejecutará el job.")
             
