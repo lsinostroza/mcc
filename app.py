@@ -90,9 +90,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC ENEA",    
         func=job_cuenta_enea,
-        trigger="interval",
-        hours=3,      # Intervalo real
-        #minutes=240,    # para pruebas
+        trigger = 'cron',
+        #trigger="interval",
+        day_of_week='mon-fri', 
+        hour='*/3',      # Intervalo real
+        minute=00,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -101,9 +103,10 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC ANTOFA",    
         func=job_cuenta_anf,
-        trigger="interval",
-        #hours=2,      # Intervalo real
-        minutes=240,    # para pruebas
+        trigger="cron", #"interval"
+        day_of_week='mon-fri', 
+        hour='*/5',      # Intervalo real
+        minute=0,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -111,9 +114,10 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC TEMUCO",
         func=job_cuenta_tem,
-        trigger="interval",
-        #hours=3,      # Intervalo real
-        minutes=300,    # para pruebas
+        trigger="cron",
+        day_of_week='mon-fri', 
+        hour='*/5',      # Intervalo real
+        minute=0,    # para pruebas
         args=[app],
         replace_existing=True
     )
@@ -121,9 +125,10 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC COPIAPO",
         func=job_cuenta_cpo,
-        trigger="interval",
-        #hours=4,      # Intervalo real
-        minutes=350,    # para pruebas
+        trigger="cron",
+        day_of_week='mon-fri', 
+        hour='17',      # Intervalo real
+        minute=00,    # para pruebas
         args=[app],
         replace_existing=True
         
@@ -134,8 +139,8 @@ def create_app():
         func=job_carga_cedibles_birumen,
         trigger='cron', 
         day_of_week='mon-fri', 
-        hour=14, 
-        minute=41,
+        hour=19, 
+        minute=00,
         args=[app],
         replace_existing=True
 

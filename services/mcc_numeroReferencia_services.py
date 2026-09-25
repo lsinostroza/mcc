@@ -1,4 +1,6 @@
 import os
+import json
+import re
 import base64
 import binascii
 import requests
@@ -55,9 +57,8 @@ class MCCOrderService:
     MAX_BINARY_SIZE = 15 * 1024 * 1024  # 15 MB
 
 
-
     @staticmethod
-    def get_documentosDTE(number_dte):
+    def get_documentosDTE(number_dte, cuenta_mcc, idcliente):
         """
         Este método ASUME que el contexto MCC ya está autenticado.
         NO intenta renovar token.
@@ -65,7 +66,7 @@ class MCCOrderService:
 
         token_record = (
             APIToken.query
-            .filter_by(client_id= os.getenv("MCC_CLIENT_ID")) #MCC_CLIENT_ID
+            .filter_by(client_id= idcliente) #MCC_CLIENT_ID
             .order_by(APIToken.id.desc())
             .first()
         )
@@ -76,10 +77,9 @@ class MCCOrderService:
 
         url = (
             f"http://www.masterchilecargo.cl/apirest/index.php/"
-            f"referencia_mcc/100702/{number_dte}"
+            f"referencia_mcc/{idcliente}/{number_dte}"
         )
 
-#{os.getenv('ANF_USERNAME')}
 
         headers = {
             "Authorization": f"Bearer {token_record.access_token}",
@@ -89,7 +89,7 @@ class MCCOrderService:
         response = requests.get(url, headers=headers, timeout=10)
 
         logger.info(
-            f"[MCC] Consulta get_documentosDTE FolioGUIA={number_dte} | "
+            f"[MCC] Consulta {url} FolioGUIA={number_dte} | "
             f"status_code={response.status_code}"
         )
 
@@ -99,18 +99,78 @@ class MCCOrderService:
         return response.json(), response.status_code
 
 
+    @staticmethod
+    def _serializar_json_seguro(data):
+        try:
+            return json.dumps(data, ensure_ascii=False, default=str)
+        except Exception:
+            return str(data)
+
+    @staticmethod
+    def _resolver_accion_bd(resultado_insert):
+        """
+        Determina la acción principal del save_json_to_sql
+        """
+        if not resultado_insert:
+            return "error_proceso"
+
+        if resultado_insert.get("insertados", 0) > 0:
+            return "insertado"
+
+        if resultado_insert.get("actualizados", 0) > 0:
+            return "actualizado"
+
+        if resultado_insert.get("omitidos", 0) > 0:
+            return "omitido"
+
+        if resultado_insert.get("ok") is False:
+            return "error_proceso"
+
+        return "sin_accion"
 
 
+    # ------------------------------------------------------------------
+    # MÉTODO AUXILIAR PARA EXTRAER O FILTRAR EL FOLIO CORRECTO
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _extract_folio(raw_docu_cliente, target_folio=None):
+        """
+        Extrae y limpia el/los folios presentes en DocuCliente.
+        Si se pasa target_folio, busca coincidencia exacta con él.
+        """
+        logger.info(f"Folio Buscado Extraido {target_folio}")
+
+        if not raw_docu_cliente:
+            return target_folio
+
+        # Busca todas las secuencias numéricas (separadas por -, /, espacios, etc.)
+        folios_encontrados = re.findall(r'\d+', str(raw_docu_cliente))
+
+        logger.info(f"Folio Capturado Extraido {folios_encontrados}")
+
+        if not folios_encontrados:
+            return target_folio
+
+        # Si especificamos el folio buscado y está dentro de la lista, lo retornamos
+        if target_folio is not None:
+            target_str = str(target_folio).strip()
+            if target_str in folios_encontrados:
+                return int(target_str)
+
+        # Si no se pasó target_folio o no hizo match, retorna el primer folio numérico válido
+        return int(folios_encontrados[0])
+
+    # ------------------------------------------------------------------
+    # MÉTODOS DE PARSEO Y LIMPIEZA
+    # ------------------------------------------------------------------
     @staticmethod
     def _clean_empty(value):
         if value is None:
             return None
-
         if isinstance(value, str):
             value = value.strip()
             if value == "" or value.lower() == "none":
                 return None
-
         return value
 
     @staticmethod
@@ -118,20 +178,17 @@ class MCCOrderService:
         value = MCCOrderService._clean_empty(value)
         if value is None:
             return None
-
         try:
             value = str(value).replace(",", ".")
             return Decimal(value)
         except (InvalidOperation, ValueError):
             raise ValueError(f"Campo {field_name}: decimal inválido -> {value}")
 
-
     @staticmethod
     def _parse_int(value, field_name):
         value = MCCOrderService._clean_empty(value)
         if value is None:
             return None
-
         try:
             return int(str(value))
         except (TypeError, ValueError):
@@ -160,7 +217,6 @@ class MCCOrderService:
 
         raise ValueError(f"Campo {field_name}: fecha inválida -> {value}")
 
-
     @staticmethod
     def _parse_pdf_document(value):
         value = MCCOrderService._clean_empty(value)
@@ -168,8 +224,6 @@ class MCCOrderService:
             return None
 
         raw_value = str(value).strip()
-
-        # Soporte por si un día viene como data URI
         if "base64," in raw_value:
             raw_value = raw_value.split("base64,", 1)[1]
 
@@ -194,8 +248,6 @@ class MCCOrderService:
             return None
 
         raw_value = str(value).strip()
-
-        # Soporte data URI por si el proveedor cambia
         if "base64," in raw_value:
             raw_value = raw_value.split("base64,", 1)[1]
 
@@ -207,21 +259,37 @@ class MCCOrderService:
         if len(decoded) > MCCOrderService.MAX_BINARY_SIZE:
             raise ValueError("FotoEntrega: tamaño excede el máximo permitido")
 
-        # Firmas JPG válidas: FF D8 FF
         if not decoded.startswith(b"\xFF\xD8\xFF"):
             raise ValueError("FotoEntrega: el archivo no corresponde a una imagen JPG válida")
 
-        return decoded        
+        return decoded
 
 
     @staticmethod
-    def _normalize_item(item: dict) -> dict:
+    def _parse_max_len_rut(value):
+        value= MCCOrderService._clean_empty(value)
+        if value is None:
+            return None
+        if len(value) > 12:
+            raise ValueError("RUT Excede Maximo permitido")
+        return "RUT NOT VAL"
+
+    
+    # NORMALIZACIÓN CON SOPORTE PARA TARGET_FOLIO
+    
+    @staticmethod
+    def _normalize_item(item: dict, target_folio=None) -> dict:
         data = {}
 
         for json_key, model_field in MCCOrderService.FIELD_MAP.items():
             raw_value = item.get(json_key)
 
-            if model_field in MCCOrderService.DECIMAL_FIELDS:
+            # Tratamiento especial para la extracción/asignación del FolioDocumento
+            if model_field == "FolioDocumento":
+                folio_calculado = MCCOrderService._extract_folio(raw_value, target_folio)
+                data[model_field] = MCCOrderService._parse_int(folio_calculado, model_field)
+
+            elif model_field in MCCOrderService.DECIMAL_FIELDS:
                 data[model_field] = MCCOrderService._parse_decimal(raw_value, model_field)
 
             elif model_field in MCCOrderService.INT_FIELDS:
@@ -236,6 +304,10 @@ class MCCOrderService:
             elif model_field == "FotoEntrega":
                 data[model_field] = MCCOrderService._parse_jpg_image(raw_value)
 
+            #validar campo RutRecibe con un largo maximo de 12 caracteres
+            elif model_field == "RutRecibe":
+                data[model_field] = MCCOrderService._parse_max_len_rut(raw_value)
+
 
             else:
                 cleaned = MCCOrderService._clean_empty(raw_value)
@@ -243,13 +315,10 @@ class MCCOrderService:
 
         columnas_validas = {c.name for c in NumeroReferencia.__table__.columns}
         return {k: v for k, v in data.items() if k in columnas_validas}
-
+    
 
     @staticmethod
     def _values_equal(old_value, new_value):
-        """
-        Compara valores considerando Decimal, datetime, bytes y None.
-        """
         if old_value is None and new_value is None:
             return True
 
@@ -270,17 +339,11 @@ class MCCOrderService:
 
     @staticmethod
     def _detect_changes(registro_existente: NumeroReferencia, data_nueva: dict):
-        """
-        Retorna un dict con solo los campos realmente modificados.
-        Si DocumentoImagen llega distinto, se reemplaza.
-        Si DocumentoImagen llega None, no pisa el valor existente.
-        """
         cambios = {}
 
         for campo, valor_nuevo in data_nueva.items():
             valor_actual = getattr(registro_existente, campo, None)
 
-            # No borrar PDF existente si el nuevo payload no trae documento
             if campo in {"DocumentoImagen", "FotoEntrega"} and valor_nuevo is None:
                 continue
 
@@ -289,17 +352,22 @@ class MCCOrderService:
 
         return cambios
 
-
+    # PERSISTENCIA SQL
     @staticmethod
-    def save_json_to_sql(payload: dict):
-        registros = payload.get("data", [])
+    def save_json_to_sql(payload: dict, target_folio=None):
+        """
+        Recibe el payload JSON y opcionalmente el target_folio (número DTE consultado)
+        para asegurar que la inserción/actualización se asocie al folio correcto.
+        """
 
-        # El JSON real viene como objeto único dentro de data
-        if isinstance(registros, dict):
-            registros = [registros]
+        logger.info(f"save json sql Folio: {target_folio}")
+
+        registros = payload.get("data", [])
+        # logger.info(f"registros a insertar: {registros}")
 
         if not registros:
             logger.warning("[MCC] No hay registros para procesar")
+
             return {
                 "ok": False,
                 "insertados": 0,
@@ -309,6 +377,11 @@ class MCCOrderService:
                 "detalle": []
             }
 
+
+        if isinstance(registros, dict):
+            registros = [registros]
+
+        
         insertados = 0
         actualizados = 0
         omitidos = 0
@@ -318,11 +391,11 @@ class MCCOrderService:
         try:
             for idx, item in enumerate(registros, start=1):
                 try:
-                    normalizado = MCCOrderService._normalize_item(item)
-                    folio = normalizado.get("FolioDocumento")
+                    normalizado = MCCOrderService._normalize_item(item, target_folio=target_folio)
+                    folio = target_folio #normalizado.get("FolioDocumento")
 
                     if folio is None:
-                        raise ValueError("No se pudo determinar FolioDocumento para el registro")
+                        raise ValueError("No se pudo determinar FolioDocumento válido para el registro")
 
                     existente = NumeroReferencia.obtener_ultimo_por_folio(folio)
 
@@ -338,6 +411,7 @@ class MCCOrderService:
                             "fechaentrega": normalizado.get("FechaEntregaTransporte"), 
                             "documentoPDF": normalizado.get("DocumentoImagen") is not None,
                             "fotoEntrega": normalizado.get("FotoEntrega") is not None,
+                            "rutrecibe": normalizado.get("RutRecibe") is not None,
                             "accion": "insertado"
                         })
                         continue
@@ -350,16 +424,11 @@ class MCCOrderService:
                         detalle.append({
                             "indice": idx,
                             "folio": folio,
-                            "estado_transporte": cambios.get(
-                                    "EstadoTransporte",
-                                    existente.EstadoTransporte
-                                ),
-                            "fechaentrega": cambios.get(
-                                    "FechaEntregaTransporte",
-                                    existente.FechaEntregaTransporte
-                                ),
-                            "documentoPDF": cambios.get("DocumentoImagen") is not None,
-                            "fotoEntrega": cambios.get("FotoEntrega") is not None,
+                            "estado_transporte": existente.EstadoTransporte,
+                            "fechaentrega": existente.FechaEntregaTransporte,
+                            "documentoPDF": existente.DocumentoImagen is not None,
+                            "fotoEntrega": existente.FotoEntrega is not None,
+                            "rutrecibe": existente.RutRecibe is not None,
                             "accion": "omitido",
                             "motivo": "Sin cambios respecto al registro existente"
                         })
@@ -367,19 +436,15 @@ class MCCOrderService:
 
                     existente.actualizar_desde_dict(cambios)
                     actualizados += 1
+
                     detalle.append({
                         "indice": idx,
                         "folio": folio,
-                        "estado_transporte": cambios.get(
-                                    "EstadoTransporte",
-                                    existente.EstadoTransporte
-                                ),
-                        "fechaentrega": cambios.get(
-                                    "FechaEntregaTransporte",
-                                    existente.FechaEntregaTransporte
-                                ),
-                        "documentoPDF": cambios.get("DocumentoImagen") is not None,
-                        "fotoEntrega": cambios.get("FotoEntrega") is not None,
+                        "estado_transporte": getattr(existente, "EstadoTransporte", None),
+                        "fechaentrega": getattr(existente, "FechaEntregaTransporte", None),
+                        "documentoPDF": getattr(existente, "DocumentoImagen", None) is not None,
+                        "fotoEntrega": getattr(existente, "FotoEntrega", None) is not None,
+                        "rutrecibe": getattr(existente, "RutRecibe", None) is not None,
                         "accion": "actualizado",
                         "campos_actualizados": list(cambios.keys())
                     })
@@ -387,16 +452,17 @@ class MCCOrderService:
                 except Exception as e:
                     errores.append({
                         "indice": idx,
-                        "folio": item.get("DocuCliente"),
-                        "error": str(e)
+                        "folio": target_folio or item.get("DocuCliente"),
+                        "error": str(e),
+                        "itemOriginal": item,
+                        "normalizado": normalizado if 'normalizado' in locals() else None  # Permite ver la transformación
+                        
                     })
 
-            
             try:
                 db.session.commit()
             except Exception as e:
-                # Esto te dirá exactamente qué registro causó el problema
-                logger.error(f"Error truncamiento de datos. Registro: {registros} ")
+                logger.error(f"Error al commitear cambios a la BD. Registros: {registros}")
                 db.session.rollback()
                 raise e
 
@@ -405,11 +471,8 @@ class MCCOrderService:
                 f"Actualizados={actualizados}, Omitidos={omitidos}, Errores={len(errores)}"
             )
 
-
-            #LLAMADA A HANA PARA ACTUALIZAR ESTADO DE TRANSPORTE SI ES QUE VIENE EN EL PAYLOAD Y SE PROCESÓ (INSERT O UPDATE)
+            # LLAMADA A HANA
             registros_hana = []
-
-
             for d in detalle:
                 if d["accion"] not in {"insertado", "actualizado", "omitido"}:
                     continue
@@ -418,33 +481,20 @@ class MCCOrderService:
                     continue
 
                 urlDocumento = None
-
-                if d.get("fotoEntrega"):
-                    urlDocumento = (
-                        f"{os.getenv('URL_documentoMCC')}/{d['folio']}"
-                    )
-
-                elif d.get("documentoPDF"):
-                    urlDocumento = (
-                        f"{os.getenv('URL_documentoMCC')}/{d['folio']}"
-
-                    )
+                if d.get("fotoEntrega") or d.get("documentoPDF"):
+                    urlDocumento = f"{os.getenv('URL_documentoMCC')}/{d['folio']}"
 
                 registros_hana.append({
                     "folio": d["folio"],
                     "estado": d["estado_transporte"],
                     "fechaentrega": d["fechaentrega"],
                     "urlDocumento": urlDocumento 
-                    
                 })
 
-
-                logger.info(
-                    f"[HANA] Registros a actualizar en HANA: {len(registros_hana)} | Detalle: {registros_hana}"
-                )
-
-
-            actualizar_estado_transporte_en_hana(registros_hana)
+            if registros_hana:
+                logger.info(f"[HANA] Registros a actualizar en HANA: {len(registros_hana)} | Detalle: {registros_hana}")
+    
+                actualizar_estado_transporte_en_hana(registros_hana)
 
             return {
                 "ok": True,
@@ -454,7 +504,6 @@ class MCCOrderService:
                 "errores": errores,
                 "detalle": detalle
             }
-
 
         except Exception as e:
             db.session.rollback()
@@ -467,7 +516,6 @@ class MCCOrderService:
                 "errores": [str(e)],
                 "detalle": []
             }
-
 
 
 def actualizar_estado_transporte_en_hana(registros):
@@ -555,12 +603,13 @@ def actualizarURLxfolio(folio_documento):
 
         logger.info(f"[HANA] URL de documento actualizada en HANA para FolioNum={folio_documento}")
 
+        #llamar actualziación de retiros en MCL y cargados en Birumen
         return (True, f"URL actualizada en HANA para FolioNum={folio_documento}, URL: {urlDocumento}")
 
 
     except Exception as e:
-        logger.error(
-            f"[HANA] Error al actualizar URL en HANA para FolioNum={folio_documento}", exc_info=True )
+        logger.error(f"[HANA] Error al actualizar URL en HANA para FolioNum={folio_documento}", exc_info=True )
+        actualizar_documentos_retirosBirumen(folio_documento)
         
     finally:
         try:
@@ -576,3 +625,62 @@ def actualizarURLxfolio(folio_documento):
         except Exception:
             pass
 
+
+def actualizar_documentos_retirosBirumen(folio_documento):
+
+    urlDocumento = None
+    etapaTransporte = None
+
+    try:
+
+        conn_sql = get_connectionSQL()
+        cursor_sql = conn_sql.cursor()  
+
+        connection = get_connection()
+        cursor = connection.cursor()
+
+        query_bir = """
+                    Select Folio
+                    From mcc.dbo.DocumentosPDF
+                    WHERE Folio = ?
+                """
+        cursor_sql.execute(query_bir, (folio_documento,))
+        resultadoBir = cursor_sql.fetchall()       
+        
+
+        if resultadoBir:
+
+            urlDocumento = f"{os.getenv('URL_birumen')}/{folio_documento}"
+            etapaTransporte = "RETIRA MCL"
+            logger.info(f"[MCC] URL a actualizar para FolioDocumento={folio_documento} -> {urlDocumento}")
+
+        else:
+            logger.info(f"[MCC] No hay documento Retirado en Birumen PDF para FolioDocumento={folio_documento}, se dejará UrlImgTracking como NULL en HANA")
+
+
+        query = """
+            UPDATE "CLPRDMAKITA"."ODLN"
+            SET "U_UrlImgTransporte" = ?, "U_EtapaTransporte" = ?  
+            WHERE "FolioNum" = ?
+        """
+
+        cursor.execute(query, (urlDocumento, etapaTransporte, folio_documento))
+        connection.commit()
+
+    except Exception as e:
+        logger.error(
+            f"[HANA] Error al actualizar URL con Datos BIRUMEN en HANA para FolioNum={folio_documento}", exc_info=True )
+        
+    finally:
+        try:
+            
+            if conn_sql:
+                cursor_sql.close()
+                conn_sql.close()
+
+            if connection:
+                cursor.close()
+                connection.close()
+
+        except Exception:
+            pass

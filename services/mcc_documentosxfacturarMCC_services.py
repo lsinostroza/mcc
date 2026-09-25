@@ -22,14 +22,14 @@ class MCCDocumentosxFacturarService:
             cursor = conn.cursor()
 
             # Sucursal a filtrar
-            if cuenta_mcc == "ENEA":
-                sql_sucursal = " "  
-            if cuenta_mcc == "TEMUCO":
-                sql_sucursal = "and t2.\"OcrCode\" = '002' "
-            if cuenta_mcc == "ANTOFA":
-                sql_sucursal = "and t2.\"OcrCode\" = '003' "
-            if cuenta_mcc == "COPIAPO":
-                sql_sucursal = "and t2.\"OcrCode\" = '004' "                                    
+            # if cuenta_mcc == "ENEA":
+            #     sql_sucursal = " "  
+            # if cuenta_mcc == "TEMUCO":
+            #     sql_sucursal = "and t2.\"OcrCode\" = '002' "
+            # if cuenta_mcc == "ANTOFA":
+            #     sql_sucursal = "and t2.\"OcrCode\" = '003' "
+            # if cuenta_mcc == "COPIAPO":
+            #     sql_sucursal = "and t2.\"OcrCode\" = '004' "                                    
 
             query = """
                     SELECT distinct T0."OrdenVenta", T0."Fecha", T0."Entidad", T0."RUT", T0."FolioGUIA"
@@ -40,10 +40,8 @@ class MCCDocumentosxFacturarService:
                     FROM "CLPRDMAKITA"."MCL_vDocsxFactMCC" T0 
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
                     LEFT JOIN "CLPRDMAKITA"."DLN1" T2 ON t2."DocEntry" = t1."DocEntry"
-                    Where t0."Fecha" between ADD_MONTHS(NEXT_DAY(LAST_DAY(current_date)), -2) and current_date 
-                    and ifnull(T1."U_EtapaTransporte",'')='' 
-                    """ + sql_sucursal + """    
-                    or T1."U_EtapaTransporte" <> 'Entrega Completa' 
+                    Where t0."Fecha" between ADD_DAYS(NEXT_DAY(LAST_DAY(current_date)), -40) and current_date 
+                    and ifnull(cast(T1."U_UrlImgTransporte" as varchar),'')=''  
                     Order by 5 
 
                     """
@@ -120,7 +118,7 @@ class MCCDocumentosxFacturarService:
     
 
     @staticmethod
-    def get_documentosxfacturarMCC(cuenta_mcc: str):
+    def get_documentosxfacturarMCC(cuenta_mcc: str, idcliente: str):
 
         """
             Proceso principal:
@@ -210,7 +208,7 @@ class MCCDocumentosxFacturarService:
                     logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} con la cuenta {cuenta_mcc}")
 
                     # 2) Consultar MCC
-                    respuesta_mcc, status_code = MCCOrderService.get_documentosDTE(folio_guia)
+                    respuesta_mcc, status_code = MCCOrderService.get_documentosDTE(folio_guia, cuenta_mcc, idcliente)
 
 
                     log_detalle.StatusConsultaMCC = status_code

@@ -5,7 +5,9 @@ from dotenv import load_dotenv
 from pathlib import Path
 from extendido.db import db
 from services.authenticator_services import MCCAuthenticator
-from services.mcc_documentosxfacturarMCC_services import MCCDocumentosxFacturarService 
+#from services.mcc_documentosxfacturarMCC_services import MCCDocumentosxFacturarService 
+from services.documentosPorFacturar_services import DocumentosPorFacturar
+import os
 
 
 load_dotenv()
@@ -17,15 +19,21 @@ def job_cuenta_enea(app):
     with app.app_context():
         inicio = datetime.now()
         cuenta_mcc = "ENEA"
+        idcliente = os.getenv("MCC_CLIENT_ID")
 
         try:
             logger.info(f"[MCC-JOB] INICIO JOB MCC ENEA")
             access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc)
+            #access_token = "ok"
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
 
-                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                #Se inicia el proceso de captura de documentos
+                #resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc, idcliente)
+                resultado = DocumentosPorFacturar.consultar_endpoint_porfolio(cuenta_mcc, idcliente)
+
+
                 logger.info(
                     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
                     resultado,
@@ -46,6 +54,7 @@ def job_cuenta_anf(app):
     with app.app_context():
         inicio = datetime.now()
         cuenta_mcc = "ANTOFA"
+        idcliente = os.getenv("ANF_CLIENT_ID")
 
         try:
             logger.info(f"[MCC-JOB] INICIO JOB MCC ANF")
@@ -53,7 +62,9 @@ def job_cuenta_anf(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                #resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc, idcliente)
+                resultado = DocumentosPorFacturar.consultar_endpoint_porfolio(cuenta_mcc, idcliente)
+
                 logger.info(
                     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
                     resultado,
@@ -73,14 +84,17 @@ def job_cuenta_tem(app):
     with app.app_context():
         inicio = datetime.now()
         cuenta_mcc = "TEMUCO"
+        idcliente = os.getenv("TCO_CLIENT_ID")
 
         try:
             logger.info(f"[MCC-JOB] INICIO JOB MCC TEMUCO")
-            access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc)
+            access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc, idcliente)
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                #resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                resultado = DocumentosPorFacturar.consultar_endpoint_porfolio(cuenta_mcc, idcliente)
+
                 logger.info(
                     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
                     resultado,
@@ -100,6 +114,7 @@ def job_cuenta_cpo(app):
     with app.app_context():
         inicio = datetime.now()
         cuenta_mcc = "COPIAPO"
+        idcliente = os.getenv("CPO_CLIENT_ID")
 
         try:
             logger.info(f"[MCC-JOB] INICIO JOB MCC COPIAPO")
@@ -107,7 +122,9 @@ def job_cuenta_cpo(app):
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
-                resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc)
+                #resultado = MCCDocumentosxFacturarService.get_documentosxfacturarMCC(cuenta_mcc, idcliente)
+                resultado = DocumentosPorFacturar.consultar_endpoint_porfolio(cuenta_mcc, idcliente)
+                
                 logger.info(
                     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",
                     resultado,
