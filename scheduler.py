@@ -88,7 +88,7 @@ def job_cuenta_tem(app):
 
         try:
             logger.info(f"[MCC-JOB] INICIO JOB MCC TEMUCO")
-            access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc, idcliente)
+            access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc)
 
             if access_token:
                 logger.info(f"[MCC-JOB] Token válido para la cuenta MCC {cuenta_mcc}. Ejecutando job...")
