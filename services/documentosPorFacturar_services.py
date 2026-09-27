@@ -44,10 +44,10 @@ class DocumentosPorFacturar:
                     FROM "CLPRDMAKITA"."MCL_vDocsxFactMCC" T0 
                     LEFT JOIN "CLPRDMAKITA"."ODLN" T1 ON T0."FolioGUIA" = T1."FolioNum"
                     LEFT JOIN "CLPRDMAKITA"."DLN1" T2 ON t2."DocEntry" = t1."DocEntry"
-                    Where t0."Fecha" between ADD_DAYS(NEXT_DAY(LAST_DAY(current_date)), -26) and current_date 
+                    Where t0."Fecha" between ADD_DAYS(NEXT_DAY(LAST_DAY(current_date)), -45) and current_date 
                     and ifnull(cast(T1."U_UrlImgTransporte" as varchar),'')=''  
                     """ + sql_sucursal + """
-                    Order by 2 
+                    Order by 1,3 
                 """
 
             cursor.execute(query)
@@ -71,9 +71,6 @@ class DocumentosPorFacturar:
                     "URL_ImgTransporte": url_img_transporte,
                     "Sucursal": sucursal
                 })
-
-
-            logger.info(f"Consultar documentos por facturar en HANA")
 
             return documentos
 
@@ -133,7 +130,9 @@ class DocumentosPorFacturar:
         for idx, row in enumerate(documentos, start=1):
 
             try:
+
                 folio_guia = row.get("FolioGUIA") #or row.get("FOLIOGUIA") 
+                logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} con la cuenta {cuenta_mcc}")
 
                 if folio_guia is None:
                     raise ValueError("La fila HANA no contiene FolioGUIA")
@@ -145,8 +144,6 @@ class DocumentosPorFacturar:
 
                 #llamada al endpoint
                 DocumentosPorFacturar.consultar_folio_mcc(folio_guia, cuenta_mcc, idcliente)
-
-                logger.info(f"[MCC] Consultando registro: {idx} en MCC para FolioGUIA={folio_guia} con la cuenta {cuenta_mcc}")
                 
                 continue
 
@@ -196,9 +193,8 @@ class DocumentosPorFacturar:
         
 
         # 3) Ejecutar insert/update/omitido
-        resultado_insert = MCCOrderService.save_json_to_sql(respuesta_mcc, folio_guia)
-        #logger.info(f"Resultado Insert: {resultado_insert}")
-
+        MCCOrderService.save_json_to_sql(respuesta_mcc, folio_guia)
+        
 
     
 

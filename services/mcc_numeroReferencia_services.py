@@ -98,12 +98,15 @@ class MCCOrderService:
 
         return response.json(), response.status_code
 
-
     @staticmethod
     def _serializar_json_seguro(data):
+
         try:
+
             return json.dumps(data, ensure_ascii=False, default=str)
+
         except Exception:
+
             return str(data)
 
     @staticmethod
@@ -111,6 +114,7 @@ class MCCOrderService:
         """
         Determina la acción principal del save_json_to_sql
         """
+
         if not resultado_insert:
             return "error_proceso"
 
@@ -128,12 +132,10 @@ class MCCOrderService:
 
         return "sin_accion"
 
-
-    # ------------------------------------------------------------------
     # MÉTODO AUXILIAR PARA EXTRAER O FILTRAR EL FOLIO CORRECTO
-    # ------------------------------------------------------------------
     @staticmethod
     def _extract_folio(raw_docu_cliente, target_folio=None):
+
         """
         Extrae y limpia el/los folios presentes en DocuCliente.
         Si se pasa target_folio, busca coincidencia exacta con él.
@@ -145,7 +147,6 @@ class MCCOrderService:
 
         # Busca todas las secuencias numéricas (separadas por -, /, espacios, etc.)
         folios_encontrados = re.findall(r'\d+', str(raw_docu_cliente))
-
         logger.info(f"Folio Capturado Extraido {folios_encontrados}")
 
         if not folios_encontrados:
@@ -154,15 +155,15 @@ class MCCOrderService:
         # Si especificamos el folio buscado y está dentro de la lista, lo retornamos
         if target_folio is not None:
             target_str = str(target_folio).strip()
+
             if target_str in folios_encontrados:
                 return int(target_str)
 
         # Si no se pasó target_folio o no hizo match, retorna el primer folio numérico válido
         return int(folios_encontrados[0])
 
-    # ------------------------------------------------------------------
+
     # MÉTODOS DE PARSEO Y LIMPIEZA
-    # ------------------------------------------------------------------
     @staticmethod
     def _clean_empty(value):
         if value is None:
@@ -178,25 +179,34 @@ class MCCOrderService:
         value = MCCOrderService._clean_empty(value)
         if value is None:
             return None
+
         try:
             value = str(value).replace(",", ".")
             return Decimal(value)
+
         except (InvalidOperation, ValueError):
             raise ValueError(f"Campo {field_name}: decimal inválido -> {value}")
 
     @staticmethod
     def _parse_int(value, field_name):
         value = MCCOrderService._clean_empty(value)
+
         if value is None:
             return None
+
         try:
             return int(str(value))
+
         except (TypeError, ValueError):
+
             raise ValueError(f"Campo {field_name}: entero inválido -> {value}")
+
 
     @staticmethod
     def _parse_datetime(value, field_name):
+
         value = MCCOrderService._clean_empty(value)
+
         if value is None:
             return None
 
@@ -229,17 +239,19 @@ class MCCOrderService:
 
         try:
             decoded = base64.b64decode(raw_value, validate=True)
-        except (binascii.Error, ValueError):
-            raise ValueError("Documento: base64 inválido")
+            
+            if len(decoded) > MCCOrderService.MAX_BINARY_SIZE:
+                logger.warning("[MCC Parse] DocumentoPDF excede el tamaño máximo permitido. Se asigna None.")
+                return None
 
-        if len(decoded) > MCCOrderService.MAX_BINARY_SIZE:
-            raise ValueError("Documento: tamaño excede el máximo permitido")
+            if not decoded.startswith(b"%PDF"):
+                logger.warning("[MCC Parse] DocumentoPDF no tiene formato PDF válido (magic bytes). Se asigna None.")
+                return None
 
-        if not decoded.startswith(b"%PDF"):
-            raise ValueError("Documento: el archivo decodificado no corresponde a un PDF válido")
-
-        return decoded
-
+            return decoded
+        except (binascii.Error, ValueError, Exception) as e:
+            logger.warning(f"[MCC Parse] Error al decodificar PDF Base64: {str(e)}. Se asigna None.")
+            return None
 
     @staticmethod
     def _parse_jpg_image(value):
@@ -253,30 +265,36 @@ class MCCOrderService:
 
         try:
             decoded = base64.b64decode(raw_value, validate=True)
-        except (binascii.Error, ValueError):
-            raise ValueError("FotoEntrega: base64 inválido")
 
-        if len(decoded) > MCCOrderService.MAX_BINARY_SIZE:
-            raise ValueError("FotoEntrega: tamaño excede el máximo permitido")
+            if len(decoded) > MCCOrderService.MAX_BINARY_SIZE:
+                logger.warning("[MCC Parse] FotoEntrega excede el tamaño máximo permitido. Se asigna None.")
+                return None
 
-        if not decoded.startswith(b"\xFF\xD8\xFF"):
-            raise ValueError("FotoEntrega: el archivo no corresponde a una imagen JPG válida")
+            # Validar cabecera JPG (\xFF\xD8\xFF) o PNG (\x89PNG) por si la API envía otros formatos
+            if not (decoded.startswith(b"\xFF\xD8\xFF") or decoded.startswith(b"\x89PNG")):
+                logger.warning("[MCC Parse] FotoEntrega no es una imagen válida (JPG/PNG). Se asigna None.")
+                return None
 
-        return decoded
-
+            return decoded
+        except (binascii.Error, ValueError, Exception) as e:
+            logger.warning(f"[MCC Parse] Error al decodificar FotoEntrega Base64: {str(e)}. Se asigna None.")
+            return None
 
     @staticmethod
     def _parse_max_len_rut(value):
-        value= MCCOrderService._clean_empty(value)
+        value = MCCOrderService._clean_empty(value)
         if value is None:
             return None
-        if len(value) > 12:
-            raise ValueError("RUT Excede Maximo permitido")
-        return "RUT NOT VAL"
 
-    
-    # NORMALIZACIÓN CON SOPORTE PARA TARGET_FOLIO
-    
+        # Limpiar puntos y guiones opcionalmente para normalizar
+        rut_limpio = str(value).strip()
+
+        if len(rut_limpio) > 12:
+            logger.warning(f"[MCC Parse] RUT '{rut_limpio}' excede los 12 caracteres. Se trunca.")
+            return rut_limpio[:12]
+
+        return rut_limpio
+
     @staticmethod
     def _normalize_item(item: dict, target_folio=None) -> dict:
         data = {}
@@ -284,7 +302,6 @@ class MCCOrderService:
         for json_key, model_field in MCCOrderService.FIELD_MAP.items():
             raw_value = item.get(json_key)
 
-            # Tratamiento especial para la extracción/asignación del FolioDocumento
             if model_field == "FolioDocumento":
                 folio_calculado = MCCOrderService._extract_folio(raw_value, target_folio)
                 data[model_field] = MCCOrderService._parse_int(folio_calculado, model_field)
@@ -304,10 +321,8 @@ class MCCOrderService:
             elif model_field == "FotoEntrega":
                 data[model_field] = MCCOrderService._parse_jpg_image(raw_value)
 
-            #validar campo RutRecibe con un largo maximo de 12 caracteres
             elif model_field == "RutRecibe":
                 data[model_field] = MCCOrderService._parse_max_len_rut(raw_value)
-
 
             else:
                 cleaned = MCCOrderService._clean_empty(raw_value)
@@ -315,7 +330,6 @@ class MCCOrderService:
 
         columnas_validas = {c.name for c in NumeroReferencia.__table__.columns}
         return {k: v for k, v in data.items() if k in columnas_validas}
-    
 
     @staticmethod
     def _values_equal(old_value, new_value):
@@ -336,7 +350,6 @@ class MCCOrderService:
 
         return old_value == new_value
 
-
     @staticmethod
     def _detect_changes(registro_existente: NumeroReferencia, data_nueva: dict):
         cambios = {}
@@ -344,6 +357,7 @@ class MCCOrderService:
         for campo, valor_nuevo in data_nueva.items():
             valor_actual = getattr(registro_existente, campo, None)
 
+            # Si el nuevo valor es None en campos binarios, NO sobreescribir la imagen existente en la BD
             if campo in {"DocumentoImagen", "FotoEntrega"} and valor_nuevo is None:
                 continue
 
@@ -359,15 +373,12 @@ class MCCOrderService:
         Recibe el payload JSON y opcionalmente el target_folio (número DTE consultado)
         para asegurar que la inserción/actualización se asocie al folio correcto.
         """
-
-        logger.info(f"save json sql Folio: {target_folio}")
+        logger.info(f"Save Folio: {target_folio}")
 
         registros = payload.get("data", [])
-        # logger.info(f"registros a insertar: {registros}")
 
         if not registros:
             logger.warning("[MCC] No hay registros para procesar")
-
             return {
                 "ok": False,
                 "insertados": 0,
@@ -377,11 +388,9 @@ class MCCOrderService:
                 "detalle": []
             }
 
-
         if isinstance(registros, dict):
             registros = [registros]
 
-        
         insertados = 0
         actualizados = 0
         omitidos = 0
@@ -390,20 +399,27 @@ class MCCOrderService:
 
         try:
             for idx, item in enumerate(registros, start=1):
+                normalizado = None
                 try:
+                    # Normalización de los datos de entrada
                     normalizado = MCCOrderService._normalize_item(item, target_folio=target_folio)
-                    folio = target_folio #normalizado.get("FolioDocumento")
+                    
+                    # Determinación robusta del folio
+                    folio = target_folio or normalizado.get("FolioDocumento") or item.get("DocuCliente")
 
                     if folio is None:
-                        raise ValueError("No se pudo determinar FolioDocumento válido para el registro")
+                        raise ValueError("No se pudo determinar un FolioDocumento válido para el registro")
 
+                    # Búsqueda en base de datos
                     existente = NumeroReferencia.obtener_ultimo_por_folio(folio)
 
-                    # INSERT
+                    # INSERCIÓN
                     if not existente:
                         nuevo = NumeroReferencia(**normalizado)
+
                         db.session.add(nuevo)
                         insertados += 1
+                        
                         detalle.append({
                             "indice": idx,
                             "folio": folio,
@@ -416,7 +432,7 @@ class MCCOrderService:
                         })
                         continue
 
-                    # UPDATE / OMITIR
+                    # ACTUALIZACIÓN O OMISIÓN
                     cambios = MCCOrderService._detect_changes(existente, normalizado)
 
                     if not cambios:
@@ -424,11 +440,11 @@ class MCCOrderService:
                         detalle.append({
                             "indice": idx,
                             "folio": folio,
-                            "estado_transporte": existente.EstadoTransporte,
-                            "fechaentrega": existente.FechaEntregaTransporte,
-                            "documentoPDF": existente.DocumentoImagen is not None,
-                            "fotoEntrega": existente.FotoEntrega is not None,
-                            "rutrecibe": existente.RutRecibe is not None,
+                            "estado_transporte": getattr(existente, "EstadoTransporte", None),
+                            "fechaentrega": getattr(existente, "FechaEntregaTransporte", None),
+                            "documentoPDF": getattr(existente, "DocumentoImagen", None) is not None,
+                            "fotoEntrega": getattr(existente, "FotoEntrega", None) is not None,
+                            "rutrecibe": getattr(existente, "RutRecibe", None) is not None,
                             "accion": "omitido",
                             "motivo": "Sin cambios respecto al registro existente"
                         })
@@ -450,31 +466,28 @@ class MCCOrderService:
                     })
 
                 except Exception as e:
+                    logger.error(f"[MCC] Error procesando registro índice {idx}: {str(e)}", exc_info=True)
                     errores.append({
                         "indice": idx,
                         "folio": target_folio or item.get("DocuCliente"),
                         "error": str(e),
                         "itemOriginal": item,
-                        "normalizado": normalizado if 'normalizado' in locals() else None  # Permite ver la transformación
-                        
+                        "normalizado": normalizado
                     })
 
-            try:
+            # Guardado final de transacciones validas
+            if insertados > 0 or actualizados > 0:
                 db.session.commit()
-            except Exception as e:
-                logger.error(f"Error al commitear cambios a la BD. Registros: {registros}")
-                db.session.rollback()
-                raise e
 
             logger.info(
                 f"[MCC] Proceso finalizado. Insertados={insertados}, "
                 f"Actualizados={actualizados}, Omitidos={omitidos}, Errores={len(errores)}"
             )
 
-            # LLAMADA A HANA
+            # Integración HANA
             registros_hana = []
             for d in detalle:
-                if d["accion"] not in {"insertado", "actualizado", "omitido"}:
+                if d["accion"] not in {"insertado", "actualizado"}:
                     continue
 
                 if not d.get("estado_transporte"):
@@ -482,7 +495,8 @@ class MCCOrderService:
 
                 urlDocumento = None
                 if d.get("fotoEntrega") or d.get("documentoPDF"):
-                    urlDocumento = f"{os.getenv('URL_documentoMCC')}/{d['folio']}"
+                    url_base = os.getenv('URL_documentoMCC', '')
+                    urlDocumento = f"{url_base}/{d['folio']}" if url_base else None
 
                 registros_hana.append({
                     "folio": d["folio"],
@@ -492,12 +506,11 @@ class MCCOrderService:
                 })
 
             if registros_hana:
-                logger.info(f"[HANA] Registros a actualizar en HANA: {len(registros_hana)} | Detalle: {registros_hana}")
-    
+                logger.info(f"[HANA] Registros a actualizar en HANA: {len(registros_hana)}")
                 actualizar_estado_transporte_en_hana(registros_hana)
 
             return {
-                "ok": True,
+                "ok": len(errores) == 0,
                 "insertados": insertados,
                 "actualizados": actualizados,
                 "omitidos": omitidos,
@@ -507,15 +520,16 @@ class MCCOrderService:
 
         except Exception as e:
             db.session.rollback()
-            logger.error(f"[MCC] Error fatal en save_json_to_sql: {str(e)}", exc_info=True)
+            logger.error(f"[MCC] Error fatal al confirmar en base de datos: {str(e)}", exc_info=True)
             return {
                 "ok": False,
                 "insertados": 0,
                 "actualizados": 0,
-                "omitidos": 0,
+                "omitidos": omitidos,
                 "errores": [str(e)],
                 "detalle": []
             }
+        
 
 
 def actualizar_estado_transporte_en_hana(registros):
