@@ -152,8 +152,6 @@ class DocumentosPorFacturar:
                 logger.error(f"[MCC_HANA] Error al consultar HANA: {str(e)}", exc_info=True)
                 raise Exception(f"Error al consultar HANA: {str(e)}")
         
-        logger.info(f"Acá va el return con el OK o False de la ejecución / Finalizado ")
-        #return folio_guia
       
 
     @staticmethod
@@ -166,7 +164,7 @@ class DocumentosPorFacturar:
 
         #Consultar Servicio MCC
         respuesta_mcc, status_code = MCCOrderService.get_documentosDTE(folio_guia, cuenta_mcc, idcliente)
-        logger.info(f"Respuesta_mcc: {respuesta_mcc}")
+        #logger.info(f"Respuesta_mcc: {respuesta_mcc}")
 
 
         #log_detalle.StatusConsultaMCC = status_code
@@ -193,7 +191,11 @@ class DocumentosPorFacturar:
         
 
         # 3) Ejecutar insert/update/omitido
-        MCCOrderService.save_json_to_sql(respuesta_mcc, folio_guia)
+        respuesta_proceso = MCCOrderService.save_json_to_sql(respuesta_mcc, folio_guia)
+
+        logger.info(f"Proceso Finalizado: {respuesta_proceso} ")
+        return respuesta_proceso
+
         
 
     
