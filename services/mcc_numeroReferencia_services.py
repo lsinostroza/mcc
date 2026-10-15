@@ -623,7 +623,7 @@ def actualizarURLxfolio(folio_documento):
 
     except Exception as e:
         logger.error(f"[HANA] Error al actualizar URL en HANA para FolioNum={folio_documento}", exc_info=True )
-        actualizar_documentos_retirosBirumen(folio_documento)
+        
         
     finally:
         try:
@@ -639,62 +639,3 @@ def actualizarURLxfolio(folio_documento):
         except Exception:
             pass
 
-
-def actualizar_documentos_retirosBirumen(folio_documento):
-
-    urlDocumento = None
-    etapaTransporte = None
-
-    try:
-
-        conn_sql = get_connectionSQL()
-        cursor_sql = conn_sql.cursor()  
-
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        query_bir = """
-                    Select Folio
-                    From mcc.dbo.DocumentosPDF
-                    WHERE Folio = ?
-                """
-        cursor_sql.execute(query_bir, (folio_documento,))
-        resultadoBir = cursor_sql.fetchall()       
-        
-
-        if resultadoBir:
-
-            urlDocumento = f"{os.getenv('URL_birumen')}/{folio_documento}"
-            etapaTransporte = "RETIRA MCL"
-            logger.info(f"[MCC] URL a actualizar para FolioDocumento={folio_documento} -> {urlDocumento}")
-
-        else:
-            logger.info(f"[MCC] No hay documento Retirado en Birumen PDF para FolioDocumento={folio_documento}, se dejará UrlImgTracking como NULL en HANA")
-
-
-        query = """
-            UPDATE "CLPRDMAKITA"."ODLN"
-            SET "U_UrlImgTransporte" = ?, "U_EtapaTransporte" = ?  
-            WHERE "FolioNum" = ?
-        """
-
-        cursor.execute(query, (urlDocumento, etapaTransporte, folio_documento))
-        connection.commit()
-
-    except Exception as e:
-        logger.error(
-            f"[HANA] Error al actualizar URL con Datos BIRUMEN en HANA para FolioNum={folio_documento}", exc_info=True )
-        
-    finally:
-        try:
-            
-            if conn_sql:
-                cursor_sql.close()
-                conn_sql.close()
-
-            if connection:
-                cursor.close()
-                connection.close()
-
-        except Exception:
-            pass

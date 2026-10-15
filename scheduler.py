@@ -4,9 +4,13 @@ from flask_apscheduler import APScheduler
 from dotenv import load_dotenv
 from pathlib import Path
 from extendido.db import db
+from services import mcc_numeroReferencia_services
 from services.authenticator_services import MCCAuthenticator
 #from services.mcc_documentosxfacturarMCC_services import MCCDocumentosxFacturarService 
-from services.documentosPorFacturar_services import DocumentosPorFacturar
+from services.documentosPorFacturar_services import DocumentosPorFacturar 
+from services.cediblesRetiraBirumen_services import cargar_imagenes_desde_directorio
+from services.actualizaDocumentoBirumen_services import actualizar_documentos_retirosBirumen
+
 import os
 
 
@@ -140,7 +144,6 @@ def job_cuenta_cpo(app):
             db.session.remove()
 
 
-from services.cediblesRetiraBirumen_services import cargar_imagenes_desde_directorio
 
 def job_carga_cedibles_birumen(app):
     with app.app_context():
@@ -164,3 +167,31 @@ def job_carga_cedibles_birumen(app):
 
         finally:
             db.session.remove()
+
+
+def job_actualiza_retiros_birumen(app):
+    with app.app_context():
+        inicio = datetime.now()
+        cuenta_mcc = "ENEA"
+        idcliente = "BIRUMEN"
+
+        try:
+            # logger.info(f"[MCC-JOB] INICIO JOB MCC ENEA")
+            # access_token = MCCAuthenticator.get_mcc_access_token(cuenta_mcc)
+            #access_token = "ok"
+
+            logger.info(f"[MCL-JOB] Actualiza Retiros MCL ")
+            actualizar_documentos_retirosBirumen.obtener_folios_birumen()
+
+
+            # logger.info(
+            #     "[MCC-JOB] Fin ejecución job MCC | duración=%s | ok=%s",  resultado,
+            #     datetime.now() - inicio
+            # )
+
+            
+        except Exception:
+            logger.exception(f"[MCC-JOB] Error ejecución JOB MCC {cuenta_mcc}") 
+
+        finally:
+            db.session.remove() 

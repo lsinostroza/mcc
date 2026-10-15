@@ -13,7 +13,7 @@ from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoxFacturarMCC_routes import documentosxfacturarMCC_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
 
-from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta_enea, job_carga_cedibles_birumen
+from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta_enea, job_carga_cedibles_birumen, job_actualiza_retiros_birumen
 
 load_dotenv()
 
@@ -90,11 +90,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC ENEA",    
         func=job_cuenta_enea,
-        #trigger = 'cron',
-        trigger="interval",
-        #day_of_week='mon-fri', 
-        #hour='*/3',      # Intervalo real
-        minutes=5,    # para pruebas
+        trigger = 'cron',
+        # trigger="interval",
+        day_of_week='mon-fri', 
+        hour='*/3',      # Intervalo real
+        minute=00,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -103,11 +103,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC ANTOFA",    
         func=job_cuenta_anf,
-        trigger="interval",
-        # trigger="cron", #"interval"
-        # day_of_week='mon-fri', 
-        # hour='*/5',      # Intervalo real
-        minutes=20,    # para pruebas
+        # trigger="interval",
+        trigger="cron", #"interval"
+        day_of_week='mon-fri', 
+        hour='*/5',      # Intervalo real
+        minute=20,    # para pruebas
         args=[app],
         replace_existing=True   
     )
@@ -115,11 +115,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC TEMUCO",
         func=job_cuenta_tem,
-        trigger="interval",
-        # trigger="cron",
-        # day_of_week='mon-fri', 
-        # hour='*/5',      # Intervalo real
-        minutes=25,    # para pruebas
+        # trigger="interval",
+        trigger="cron",
+        day_of_week='mon-fri', 
+        hour='*/5',      # Intervalo real
+        minute=25,    # para pruebas
         args=[app],
         replace_existing=True
     )
@@ -127,11 +127,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC COPIAPO",
         func=job_cuenta_cpo,
-        trigger="interval",
-        # trigger="cron",
-        # day_of_week='mon-fri', 
-        # hour='17',      # Intervalo real
-        minutes=27,    # para pruebas
+        # trigger="interval",
+        trigger="cron",
+        day_of_week='mon-fri', 
+        hour='*/5',      # Intervalo real
+        minute=28,    # para pruebas
         args=[app],
         replace_existing=True
         
@@ -142,13 +142,28 @@ def create_app():
         func=job_carga_cedibles_birumen,
         # trigger="interval",
         trigger='cron', 
-        # day_of_week='mon-fri', 
-        hour=18, 
-        minute=00,
+        day_of_week='mon-fri', 
+        hour=14, 
+        minute=5,
         args=[app],
         replace_existing=True
 
     )    
+
+
+    scheduler.add_job(
+        id="JOB ACTUALIZA RETIRA MCL",
+        func = job_actualiza_retiros_birumen,
+        #trigger="interval",
+        trigger="cron",
+        day_of_week='mon-fri', 
+        hour=21,      # Intervalo real
+        minute=30,    # para pruebas
+        args=[app],
+        replace_existing=True
+
+
+    )
 
 
     scheduler.start()
