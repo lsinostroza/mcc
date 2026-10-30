@@ -19,7 +19,7 @@ class actualizar_documentos_retirosBirumen():
 
             query_bir = """
                         Select Folio
-                        From DocumentosPDF
+                        From mcc.dbo.DocumentosPDF
                         where FechaCarga>= getdate()-45
                     """
             cursor_sql.execute(query_bir)
