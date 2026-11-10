@@ -39,7 +39,7 @@ class MCCOrderService:
     def get_documentosDTE(number_dte, cuenta_mcc, idcliente):
         token_record = (
             APIToken.query
-            .filter_by(client_id=idcliente)
+            #.filter_by(client_id=idcliente)
             .order_by(APIToken.id.desc())
             .first()
         )
@@ -47,7 +47,7 @@ class MCCOrderService:
         if not token_record:
             return {"error": "No existe contexto MCC autenticado"}, 401
 
-        url = f"http://www.masterchilecargo.cl/apirest/index.php/referencia_mcc/{idcliente}/{number_dte}"
+        url = f"http://www.masterchilecargo.cl/apirest/index.php/referencia_mcc/{number_dte}"
         headers = {
             "Authorization": f"Bearer {token_record.access_token}",
             "Accept": "application/json"

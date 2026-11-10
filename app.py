@@ -86,49 +86,49 @@ def create_app():
         #trigger = 'cron',
         trigger="interval",
         #day_of_week='mon-fri', 
-        #hours='*/1',      # Intervalo real
+        #hour='*/2',      # Intervalo real
         minutes=2,    # para pruebas
         args=[app],
         replace_existing=False   
     )
 
 
-    scheduler.add_job(
-        id="JOB MCC ANTOFA",    
-        func=job_cuenta_anf,
-        # trigger="interval",
-        trigger="cron", #"interval"
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=20,    # para pruebas
-        args=[app],
-        replace_existing=False   
-    )
-    
-    scheduler.add_job(
-        id="JOB MCC TEMUCO",
-        func=job_cuenta_tem,
-        # trigger="interval",
-        trigger="cron",
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=25,    # para pruebas
-        args=[app],
-        replace_existing=False
-    )
-    
-    scheduler.add_job(
-        id="JOB MCC COPIAPO",
-        func=job_cuenta_cpo,
-        # trigger="interval",
-        trigger="cron",
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=28,    # para pruebas
-        args=[app],
-        replace_existing=False
-      
-    )
+    #scheduler.add_job(
+    #    id="JOB MCC ANTOFA",    
+    #    func=job_cuenta_anf,
+    #    # trigger="interval",
+    #    trigger="cron", #"interval"
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=20,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False   
+    #)
+    #
+    #scheduler.add_job(
+    #    id="JOB MCC TEMUCO",
+    #    func=job_cuenta_tem,
+    #    # trigger="interval",
+    #    trigger="cron",
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=25,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False
+    #)
+    #
+    #scheduler.add_job(
+    #    id="JOB MCC COPIAPO",
+    #    func=job_cuenta_cpo,
+    #    # trigger="interval",
+    #    trigger="cron",
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=28,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False
+    #  
+    #)
     
     scheduler.add_job(
         id="JOB CARGA CEDIBLES BIRUMEN",    
