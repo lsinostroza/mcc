@@ -1,45 +1,46 @@
 import os
-from urllib.parse import quote_plus
 import urllib.parse
 from dotenv import load_dotenv
 
 load_dotenv()
 
 def get_sqlalchemy_uri():
-    # driver = os.getenv("SQL_DRIVER", "ODBC Driver 17 for SQL Server")
-    # server = os.getenv("SQL_SERVER")
-    # database = os.getenv("SQL_DATA")
-    # username = os.getenv("SQL_USER")
-    # password = os.getenv("SQL_PASS")
+    server = os.getenv("SQL_SERVER")
+    database = os.getenv("SQL_DATA")
+    username = os.getenv("SQL_USER")
+    password = os.getenv("SQL_PASS")
 
-    # if not all([driver, server, database, username, password]):
-    #     raise ValueError("Faltan variables de entorno para SQLALCHEMY_DATABASE_URI.")
+    if not all([server, database, username, password]):
+        raise ValueError("Faltan variables de entorno esenciales para la conexión a SQL Server.")
 
-    # # Reemplazar espacios por + (requerido para la URI)
-    # driver_uri = driver.replace(" ", "+")
+    # Lista de drivers candidatos en orden de preferencia
+    drivers_candidatos = [
+        os.getenv("SQL_DRIVER"),  # El que venga forzado en el .env (si existe)
+        "ODBC Driver 18 for SQL Server",
+        "ODBC Driver 17 for SQL Server"
+    ]
 
-    # # Contraseña codificada
-    # password_encoded = quote_plus(password)
+    # Filtrar nulos
+    drivers_candidatos = [d for d in drivers_candidatos if d]
 
+    # Seleccionamos el primer driver disponible o el configurado por defecto
+    driver = drivers_candidatos[0]
+
+    if not driver.startswith("{"):
+        driver_fmt = f"{{{driver}}}"
+    else:
+        driver_fmt = driver
 
     params = urllib.parse.quote_plus(
-        "DRIVER={ODBC Driver 18 for SQL Server};"
-        "SERVER=172.16.1.204,1433;"
-        "DATABASE=MCC;"
-        "UID=mcc;"
-        "PWD=fY&39k8B@lsp;"
-        "Encrypt=no;"
-        "TrustServerCertificate=yes;"
-        "TDS_Version=7.3;"
+        f"DRIVER={driver_fmt};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        f"UID={username};"
+        f"PWD={password};"
+        f"Encrypt=No;"
+        f"TrustServerCertificate=yes;"
+        f"TDS_Version=7.3;"
     )
 
-    uri = f"mssql+pyodbc:///?odbc_connect={params}"
-
-
-    # uri = (
-    #     f"mssql+pyodbc://{username}:{password_encoded}@{server}:1433/{database}"
-    #     f"?driver={driver_uri}&Encrypt=no&TrustServerCertificate=yes"
-    # )
-
-    return uri
-
+    return f"mssql+pyodbc:///?odbc_connect={params}"
+    

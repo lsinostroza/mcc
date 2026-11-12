@@ -10,6 +10,7 @@ from datetime import datetime
 from extendido.db import db
 from models.tokens_model import APIToken
 from models.numerosReferencias_model import NumeroReferencia
+from services.authenticator_services import MCCAuthenticator
 from utils.logger import configurar_logger
 
 from config.conn import get_connection
@@ -47,6 +48,7 @@ class MCCOrderService:
         if not token_record:
             return {"error": "No existe contexto MCC autenticado"}, 401
 
+        
         url = f"http://www.masterchilecargo.cl/apirest/index.php/referencia_mcc/{number_dte}"
         headers = {
             "Authorization": f"Bearer {token_record.access_token}",
@@ -57,7 +59,10 @@ class MCCOrderService:
         logger.info(f"[MCC] Consulta {url} FolioGUIA={number_dte} | status_code={response.status_code}")
 
         if response.status_code == 401:
-            raise Exception("Sesión MCC inválida o expirada durante el proceso")
+            logger.warning(f"[MCC] Token MCC inválido o expirado para FolioGUIA={number_dte}. Intentando refrescar token...")
+            MCCAuthenticator.refresh_mcc_token(token_record)
+
+            #raise Exception("Sesión MCC inválida o expirada durante el proceso")
 
         return response.json(), response.status_code
 
