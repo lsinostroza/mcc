@@ -1,0 +1,10 @@
+venv
+__pycache__
+exports/*.xlsx
+uploads/*.xlsx
+*.xlsx
+*.pyc
+*.log
+logs
+imagenes_descargadas
+drivers
