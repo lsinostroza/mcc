@@ -1,0 +1,28 @@
+name: Deploy API a Ubuntu Server
+
+on:
+  push:
+    branches:
+      - main  # Se ejecuta cada vez que haces push a la rama main
+
+jobs:
+  deploy:
+    runs-on: self-hosted  # Ejecuta directamente en tu servidor Ubuntu
+
+    steps:
+      - name: Actualizar código desde Git
+        working-directory: /opt/apis/mcc
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Instalar o actualizar dependencias Python
+        working-directory: /opt/apis/mcc
+        run: |
+          source venv/bin/activate
+          pip install -r requirements.txt
+
+      - name: Reiniciar servicio en Ubuntu
+        run: |
+          sudo systemctl restart api-mcc.service
+          sudo systemctl is-active --quiet api-mcc.service
