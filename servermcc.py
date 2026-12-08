@@ -66,7 +66,7 @@ def admin_restart():
     return jsonify(message='Restart scheduled'), 202
 
 if __name__ == '__main__':
-    ip = os.getenv('IP_SERVER') or '0.0.0.0' 
+    ip = 'localhost' or '0.0.0.0' 
     port = int(os.getenv('APP_PORT') or os.getenv('PORT') or 5004)
     threads = int(os.getenv('WAITRESS_THREADS') or 4)
     async_timeout = float(os.getenv('ASYNC_LOOP_TIMEOUT') or 0.1)
