@@ -83,11 +83,11 @@ def create_app():
     scheduler.add_job(
         id="JOB MCC ENEA",    
         func=job_cuenta_enea,
-        #trigger = 'cron',
-        trigger="interval",
-        #day_of_week='mon-fri', 
-        #hour='*/2',      # Intervalo real
-        minutes=2,    # para pruebas
+        trigger = 'cron',
+        #trigger="interval",
+        day_of_week='mon-fri', 
+        hour='*/2',      # Intervalo real
+        minute=0,    # para pruebas
         args=[app],
         replace_existing=False   
     )
