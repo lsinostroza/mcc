@@ -45,6 +45,47 @@ def create_app():
     def health():
         return jsonify(status='ok')
 
+    def graceful_close_server():
+        """Cerrar Waitress sin duplicar la lógica interna de shutdown."""
+        server = app.config.get('waitress_server')
+        if server:
+            try:
+                logger.info("Cerrando servidor Waitress (close sockets)...")
+                server.close()  # dejar de aceptar nuevas conexiones
+                # Importante: NO llamar server.wait(); waitress.run coordina el shutdown
+            except Exception as e:
+                logger.error(f"Error al cerrar servidor: {e}")
+
+    @app.post('/admin/shutdown')
+    def admin_shutdown():
+        token = request.headers.get('X-Admin-Token')
+        expected = os.getenv('ADMIN_TOKEN')
+        if expected and token != expected:
+            return jsonify(error='Unauthorized'), 401
+        # Programar cierre para después de responder
+        def _shutdown():
+            # pequeña espera para permitir que la respuesta salga
+            time.sleep(0.2)
+            graceful_close_server()
+        threading.Thread(target=_shutdown, daemon=True).start()
+        return jsonify(message='Shutdown scheduled'), 202
+
+    def restart_process():
+        """Cerrar sockets y re-ejecutar el proceso."""
+        graceful_close_server()
+        python = sys.executable
+        args = [python] + sys.argv
+        logger.info("Reiniciando proceso...")
+        os.execv(python, args)
+
+    @app.post('/admin/restart')
+    def admin_restart():
+        token = request.headers.get('X-Admin-Token')
+        expected = os.getenv('ADMIN_TOKEN')
+        if expected and token != expected:
+            return jsonify(error='Unauthorized'), 401
+        threading.Thread(target=restart_process, daemon=True).start()
+        return jsonify(message='Restart scheduled'), 202
 
     # ---------------------------------------------------------------
     # Configuración SQLAlchemy (OBLIGATORIO ANTES DE init_app)
