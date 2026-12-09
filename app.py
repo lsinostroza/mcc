@@ -20,14 +20,12 @@ from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta
 load_dotenv()
 
 logger = configurar_logger('API_MCC')
-api_name = "[API_MCC]"
 
 # -------------------------------------------------------------------
 # App factory
 # -------------------------------------------------------------------
 def create_app():
     app = Flask(__name__)
-    logger = configurar_logger()
     api_name = "[API_MCC]"
 
     # Trust one proxy in front of us (adjust x_* if you chain more proxies)
@@ -265,11 +263,12 @@ def create_app():
 
     return app
 
+app = create_app()
 
 if __name__ == '__main__':
     debug = os.getenv('APP_DEBUG', 'False') == 'True'
     port = int(os.getenv('APP_PORT', 5004))
     host = os.getenv('IP_SERVER', '0.0.0.0')
-    app = create_app()
+
     app.run(host=host, debug=debug, port=port)
     

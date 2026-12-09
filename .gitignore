@@ -8,3 +8,5 @@ uploads/*.xlsx
 logs
 imagenes_descargadas
 drivers
+*.bak
+*copy
