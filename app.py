@@ -3,7 +3,7 @@ import sys
 import threading
 import time
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, request, app
 from flask_cors import CORS
 from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
@@ -283,4 +283,3 @@ if __name__ == '__main__':
         debug = os.getenv('APP_DEBUG', 'False') == 'True'
         app.run(host=host, debug=debug, port=port)
 
-        
