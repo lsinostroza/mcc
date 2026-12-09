@@ -24,7 +24,7 @@ def configurar_logger(nombre_logger='API_MCC'):
     logger.addHandler(console_handler)
 
     # Archivo con rotación diaria
-    logs_dir = os.path.join(os.getcwd(), 'logs')
+    logs_dir = os.path.join(os.getcwd(), '/logs')
     try:
         os.makedirs(logs_dir, exist_ok=True)
     except Exception:
