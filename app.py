@@ -3,7 +3,7 @@ import sys
 import threading
 import time
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, request, app
+from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from routes.mcc_documento_routes import mcc_documento_bp
 from routes.mcc_documentoJPG_routes import documentoJPG_bp
