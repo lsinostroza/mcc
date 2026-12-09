@@ -1,9 +1,11 @@
-from flask import Flask, jsonify
-from scheduler import APScheduler 
+from flask import Flask, jsonify, g, request, app
 from flask_cors import CORS
-import logging
-import os
 from dotenv import load_dotenv
+from werkzeug.middleware.proxy_fix import ProxyFix
+import os
+import time
+from scheduler import APScheduler 
+from utils.logger import configurar_logger
 from config.config import get_sqlalchemy_uri
 from extendido.db import db
 from sqlalchemy.pool import NullPool
@@ -18,24 +20,18 @@ from scheduler import job_cuenta_anf, job_cuenta_cpo, job_cuenta_tem, job_cuenta
 load_dotenv()
 
 # -------------------------------------------------------------------
-# Logging
-# -------------------------------------------------------------------
-def configurar_logging():
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] [%(name)s] %(message)s",
-    )
-    logging.getLogger("apscheduler").setLevel(logging.INFO)
-
-
-# -------------------------------------------------------------------
 # App factory
 # -------------------------------------------------------------------
 def create_app():
-    configurar_logging()
-    logger = logging.getLogger("API_MCC")
-
     app = Flask(__name__)
+    logger = configurar_logger()
+
+    # Trust one proxy in front of us (adjust x_* if you chain more proxies)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+
+    # CORS: adjust origins for producción
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
+
 
     # ---------------------------------------------------------------
     # Configuración SQLAlchemy (OBLIGATORIO ANTES DE init_app)
@@ -58,9 +54,6 @@ def create_app():
         "pool_size": 5,       # Pocas conexiones persistentes
         "max_overflow": 10
     }
-
-
-    CORS(app)
 
     # ---------------------------------------------------------------
     # Base de datos
@@ -91,52 +84,52 @@ def create_app():
         id="JOB MCC ENEA",    
         func=job_cuenta_enea,
         trigger = 'cron',
-        # trigger="interval",
+        #trigger="interval",
         day_of_week='mon-fri', 
-        hour='*/3',      # Intervalo real
-        minute=00,    # para pruebas
+        hour='*/2',      # Intervalo real
+        minute=0,    # para pruebas
         args=[app],
-        replace_existing=True   
+        replace_existing=False   
     )
 
 
-    scheduler.add_job(
-        id="JOB MCC ANTOFA",    
-        func=job_cuenta_anf,
-        # trigger="interval",
-        trigger="cron", #"interval"
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=20,    # para pruebas
-        args=[app],
-        replace_existing=True   
-    )
-
-    scheduler.add_job(
-        id="JOB MCC TEMUCO",
-        func=job_cuenta_tem,
-        # trigger="interval",
-        trigger="cron",
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=25,    # para pruebas
-        args=[app],
-        replace_existing=True
-    )
+    #scheduler.add_job(
+    #    id="JOB MCC ANTOFA",    
+    #    func=job_cuenta_anf,
+    #    # trigger="interval",
+    #    trigger="cron", #"interval"
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=20,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False   
+    #)
+    #
+    #scheduler.add_job(
+    #    id="JOB MCC TEMUCO",
+    #    func=job_cuenta_tem,
+    #    # trigger="interval",
+    #    trigger="cron",
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=25,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False
+    #)
+    #
+    #scheduler.add_job(
+    #    id="JOB MCC COPIAPO",
+    #    func=job_cuenta_cpo,
+    #    # trigger="interval",
+    #    trigger="cron",
+    #    day_of_week='mon-fri', 
+    #    hour='*/5',      # Intervalo real
+    #    minute=28,    # para pruebas
+    #    args=[app],
+    #    replace_existing=False
+    #  
+    #)
     
-    scheduler.add_job(
-        id="JOB MCC COPIAPO",
-        func=job_cuenta_cpo,
-        # trigger="interval",
-        trigger="cron",
-        day_of_week='mon-fri', 
-        hour='*/5',      # Intervalo real
-        minute=28,    # para pruebas
-        args=[app],
-        replace_existing=True
-        
-    )
-
     scheduler.add_job(
         id="JOB CARGA CEDIBLES BIRUMEN",    
         func=job_carga_cedibles_birumen,
@@ -146,11 +139,11 @@ def create_app():
         hour=14, 
         minute=5,
         args=[app],
-        replace_existing=True
-
+        replace_existing=False
+    
     )    
-
-
+    
+    
     scheduler.add_job(
         id="JOB ACTUALIZA RETIRA MCL",
         func = job_actualiza_retiros_birumen,
@@ -160,9 +153,9 @@ def create_app():
         hour=21,      # Intervalo real
         minute=30,    # para pruebas
         args=[app],
-        replace_existing=True
-
-
+        replace_existing=False
+    
+    
     )
 
 
@@ -174,35 +167,55 @@ def create_app():
                     job.id, job.next_run_time)
 
 
-    # ---------------------------------------------------------------
-    # Health check
-    # ---------------------------------------------------------------
-    @app.route("/health")
-    def health():
-        return jsonify({"status": "ok"}), 200
+ 
+    # Métricas de tiempo por request
+    @app.before_request
+    def start_timer():
+        g._start_time = time.perf_counter()
 
-    # ---------------------------------------------------------------
-    # Errores globales
-    # ---------------------------------------------------------------
-    @app.errorhandler(404)
-    def not_found(e):
-        return jsonify({"error": "Recurso no encontrado"}), 404
+    @app.after_request
+    def add_duration_header(response):
+        try:
+            duration_ms = (time.perf_counter() - g._start_time) * 1000
+            response.headers["X-Request-Duration-ms"] = f"{duration_ms:.2f}"
+            warn_ms = float(os.getenv("LONG_REQUEST_WARN_MS") or 50000)
+            if duration_ms > warn_ms:
+                logger.warning(f"Request lento ({duration_ms:.0f} ms): {request.method} {request.path}")
+        except Exception:
+            pass
+        return response
 
+    @app.teardown_request
+    def log_teardown(exc):
+        if exc is not None:
+            logger.exception(f"Excepción en request: {exc}")
+
+    @app.route('/')
+    def home():
+        logger.info("Ruta '/' accedida")
+        return 'API MCC'
+
+    # Manejo de errores
     @app.errorhandler(500)
-    def server_error(e):
-        return jsonify({"error": "Error interno del servidor"}), 500
+    def error_500(e):
+        logger.exception("Error 500")
+        return jsonify(error="Error interno del servidor"), 500
 
-    logger.info("API MCC inicializada correctamente")
+    @app.errorhandler(404)
+    def error_404(e):
+        logger.warning("Ruta no encontrada")
+        return jsonify(error="Ruta no encontrada"), 404
+
+    # Config útil para timeouts en rutas (usar en requests hacia SL/DB)
+    app.config['REQUESTS_TIMEOUT_SECS'] = float(os.getenv('REQUESTS_TIMEOUT_SECS') or 30.0)
+
     return app
 
 
-# -------------------------------------------------------------------
-# Entry point (solo DEV)
-# -------------------------------------------------------------------
-if __name__ == "__main__":
+if __name__ == '__main__':
+    debug = os.getenv('APP_DEBUG', 'False') == 'True'
+    port = int(os.getenv('APP_PORT', 5004))
+    host = os.getenv('IP_SERVER', '0.0.0.0')
     app = create_app()
-    app.run(
-        host="0.0.0.0",
-        port=int(os.getenv("PORT", 5004)),
-        debug=os.getenv("FLASK_DEBUG", "false").lower() == "true"
-    )
+    app.run(host=host, debug=debug, port=port)
+    
