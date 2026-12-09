@@ -28,10 +28,11 @@ from extendido.db import db
 
 load_dotenv()
 
+logger = configurar_logger('API_MCC')
 
 def create_app():
     app = Flask(__name__)
-    logger = configurar_logger('API_MCC')
+    # logger = configurar_logger('API_MCC')
     api_name = '[API_MCC]'
 
     # Trust one proxy in front of us (Nginx)
@@ -242,44 +243,77 @@ def create_app():
 
     return app
 
-
 if __name__ == '__main__':
-    logger = configurar_logger('API_MCC')
-    use_waitress = os.getenv('USE_WAITRESS', 'True') == 'True'
+    ip = 'localhost' or '0.0.0.0' 
     port = int(os.getenv('APP_PORT') or os.getenv('PORT') or 5004)
-    host = os.getenv('IP_SERVER', '0.0.0.0')
+    threads = int(os.getenv('WAITRESS_THREADS') or 4)
+    async_timeout = float(os.getenv('ASYNC_LOOP_TIMEOUT') or 0.1)
+    conn_limit = int(os.getenv('WAITRESS_CONN_LIMIT') or 100)
 
-    app = create_app()
+    server = create_server(
+        app,
+        host=ip,
+        port=port,
+        threads=threads,
+        asyncore_loop_timeout=async_timeout,
+        connection_limit=conn_limit,
+    )
+    # guardar referencia para endpoints admin
+    app.config['waitress_server'] = server
 
-    if use_waitress:
-        threads = int(os.getenv('WAITRESS_THREADS') or 4)
-        async_timeout = float(os.getenv('ASYNC_LOOP_TIMEOUT') or 0.1)
-        conn_limit = int(os.getenv('WAITRESS_CONN_LIMIT') or 100)
-
-        server = create_server(
-            app,
-            host=host,
-            port=port,
-            threads=threads,
-            asyncore_loop_timeout=async_timeout,
-            connection_limit=conn_limit,
-        )
-        app.config['waitress_server'] = server
-
+    try:
+        logger.info(f"Iniciando API Bodega con Waitress en {ip}:{port} (threads={threads})...")
+        server.run()
+    except KeyboardInterrupt:
+        # No imprimir traceback ruidoso; dejar que waitress haga su shutdown interno
+        logger.info("Ctrl+C recibido: cerrando servidor...")
+        # No llamar graceful_close_server() aquí
+    finally:
+        # Cerrar sockets si siguen abiertos (idempotente)
         try:
-            logger.info(
-                f'Iniciando API MCC con Waitress en {host}:{port} (threads={threads})...'
-            )
-            server.run()
-        except KeyboardInterrupt:
-            logger.info('Ctrl+C recibido: cerrando servidor...')
-        finally:
-            try:
-                server.close()
-            except Exception:
-                pass
-            logger.info('Servidor cerrado correctamente.')
-    else:
-        debug = os.getenv('APP_DEBUG', 'False') == 'True'
-        app.run(host=host, debug=debug, port=port)
+            server.close()
+        except Exception:
+            pass
+        logger.info("Servidor cerrado correctamente.")
+
+
+# if __name__ == '__main__':
+#     logger = configurar_logger('API_MCC')
+#     use_waitress = os.getenv('USE_WAITRESS', 'True') == 'True'
+#     port = int(os.getenv('APP_PORT') or os.getenv('PORT') or 5004)
+#     host = os.getenv('IP_SERVER', '0.0.0.0')
+
+#     app = create_app()
+
+#     if use_waitress:
+#         threads = int(os.getenv('WAITRESS_THREADS') or 4)
+#         async_timeout = float(os.getenv('ASYNC_LOOP_TIMEOUT') or 0.1)
+#         conn_limit = int(os.getenv('WAITRESS_CONN_LIMIT') or 100)
+
+#         server = create_server(
+#             app,
+#             host=host,
+#             port=port,
+#             threads=threads,
+#             asyncore_loop_timeout=async_timeout,
+#             connection_limit=conn_limit,
+#         )
+#         app.config['waitress_server'] = server
+
+#         try:
+#             logger.info(
+#                 f'Iniciando API MCC con Waitress en {host}:{port} (threads={threads})...'
+#             )
+#             server.run()
+#         except KeyboardInterrupt:
+#             logger.info('Ctrl+C recibido: cerrando servidor...')
+#         finally:
+#             try:
+#                 server.close()
+#             except Exception:
+#                 pass
+#             logger.info('Servidor cerrado correctamente.')
+#     else:
+#         debug = os.getenv('APP_DEBUG', 'False') == 'True'
+#         app.run(host=host, debug=debug, port=port)
 
