@@ -193,7 +193,7 @@ def create_app():
     @app.route('/')
     def home():
         logger.info("Ruta '/' accedida")
-        return 'API Bodega MCL SAPB1'
+        return 'API MCC'
 
     # Manejo de errores
     @app.errorhandler(500)
@@ -215,7 +215,7 @@ def create_app():
 if __name__ == '__main__':
     debug = os.getenv('APP_DEBUG', 'False') == 'True'
     port = int(os.getenv('APP_PORT', 5004))
-    host = 'localhost' or '127.0.0.1'
+    host = os.getenv('IP_SERVER', '0.0.0.0')
     app = create_app()
     app.run(host=host, debug=debug, port=port)
     
