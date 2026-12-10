@@ -60,9 +60,9 @@ class DocumentosPorFacturar:
                     LEFT JOIN "CLPRDMAKITA"."OINV" t6 on t6."DocEntry" = t5."DocEntry"
                     Where t0."CANCELED" = 'N'
                     and t4."U_TipoDoc" = 'VENTAS' 
-                    and t0."DocDate" between ADD_DAYS(NEXT_DAY(LAST_DAY(current_date)), -45) and current_date 
+                    and t0."DocDate" between ADD_DAYS(NEXT_DAY(LAST_DAY(current_date)), -50) and current_date 
                     and ifnull(T0."FolioNum",0) <> 0
-                    and ifnull(t6."FolioNum",0) = 0
+                    -- and ifnull(t6."FolioNum",0) = 0
                     Order by 3,1 
                     """
 
