@@ -83,7 +83,8 @@ class MCCAuthenticator:
             logger.error(f"Cuenta MCC no configurada: {cuenta_mcc}")
             return None
 
-        auth_url = "http://www.masterchilecargo.cl/apirest/"
+        #auth_url = "http://www.masterchilecargo.cl/apirest/"
+        auth_url = "https://www.masterchilecargo.cl/apirest/"
 
         # autenticacon inicial con Basic Auth usando client_id y client_secret
         
