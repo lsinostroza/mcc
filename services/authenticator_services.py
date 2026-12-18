@@ -62,7 +62,7 @@ class MCCAuthenticator:
         # Verificar si el token está en la base de datos y no ha expirado
         token_record = (
             db.session.query(APIToken)
-            .filter_by(client_id=cred["client_id"])
+#            .filter_by(client_id=cred["client_id"])
             .order_by(APIToken.id.desc())
             .first()
         )
