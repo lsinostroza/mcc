@@ -139,7 +139,7 @@ def create_app():
         trigger = 'cron',
 #        trigger="interval",
         day_of_week='mon-fri', 
-        hour='*/2',      # Intervalo real
+        hour='*/2',      # Intervalo 
         minute=0,    # para pruebas
         args=[app],
         replace_existing=False   
@@ -269,7 +269,7 @@ app = create_app()
 if __name__ == '__main__':
     debug = os.getenv('APP_DEBUG', 'False') == 'True'
     port = int(os.getenv('APP_PORT', 5004))
-    host = 'localhost' #os.getenv('IP_SERVER', '0.0.0.0')
+    host = os.getenv('IP_SERVER', '0.0.0.0')
 
     app.run(host=host, debug=debug, port=port)
     
