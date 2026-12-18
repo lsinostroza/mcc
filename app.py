@@ -269,7 +269,7 @@ app = create_app()
 if __name__ == '__main__':
     debug = os.getenv('APP_DEBUG', 'False') == 'True'
     port = int(os.getenv('APP_PORT', 5004))
-    host = os.getenv('IP_SERVER', '0.0.0.0')
+    host = os.getenv('IP_SERVER', '0.0.0.0') #opcionalmente se puede cambiar a localhost para pruebas locales
 
     app.run(host=host, debug=debug, port=port)
     
