@@ -124,7 +124,7 @@ class MCCAuthenticator:
             # 2. Extraemos el objeto interno 'data' donde realmente viene el token
             token_data = response_json.get("data", {})
             access_token = token_data.get("access_token")
-            expires_in = token_data.get("expires_in", 3600)  # en segundos
+            expires_in = token_data.get("expires_in", 3500)  # en segundos
 
             if access_token:
                 expires_at = datetime.utcnow() + timedelta(seconds=int(expires_in))
